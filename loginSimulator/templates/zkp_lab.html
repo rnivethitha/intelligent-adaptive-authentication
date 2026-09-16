@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZKP Lab - Threat Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#060b14;--card:#0d1321;--card2:#111827;--border:#1e2d45;--text:#e2e8f0;--muted:#64748b;--dim:#475569;--blue:#3b82f6;--cyan:#06b6d4;--green:#10b981;--yellow:#f59e0b;--orange:#f97316;--red:#ef4444;--purple:#8b5cf6;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:"Inter",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+nav{background:rgba(13,19,33,0.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;}
+.nav-brand{font-weight:700;font-size:0.95rem;color:var(--cyan);display:flex;align-items:center;gap:10px;}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+.nav-links{display:flex;gap:4px;}
+.nav-links a{color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:500;transition:all 0.2s;}
+.nav-links a:hover,.nav-links a.active{color:var(--text);background:#161e2e;}
+.nav-links a.active{color:var(--cyan);}
+.page{padding:24px;max-width:1200px;margin:0 auto;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px;}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);}
+.card-body{padding:20px;}
+
+/* Page header */
+.page-header{margin-bottom:28px;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+.page-title{font-size:1.5rem;font-weight:800;margin-bottom:4px;}
+.page-sub{color:var(--muted);font-size:0.85rem;}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:24px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:4px;}
+.tab-btn{flex:1;padding:8px;border-radius:8px;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:0.82rem;font-family:"Inter",sans-serif;font-weight:600;transition:all 0.2s;text-align:center;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{background:#161e2e;color:var(--cyan);}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+
+/* Interactive simulator */
+.sim-grid{display:grid;grid-template-columns:1fr 60px 1fr;gap:0;align-items:start;margin-bottom:24px;}
+.sim-party{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.sim-party-header{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:12px;}
+.party-client .sim-party-header{color:var(--blue);}
+.party-server .sim-party-header{color:var(--green);}
+.sim-channel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:20px 0;}
+.channel-arrow{font-size:1.4rem;color:var(--muted);}
+.channel-label{font-size:0.6rem;color:var(--dim);text-align:center;}
+
+.field-row{margin-bottom:12px;}
+.field-label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:4px;}
+.field-val{font-family:"JetBrains Mono",monospace;font-size:0.72rem;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;word-break:break-all;min-height:32px;color:var(--text);line-height:1.5;}
+.field-val.highlight{border-color:var(--cyan);color:var(--cyan);}
+.field-val.success{border-color:var(--green);color:var(--green);}
+.field-val.fail{border-color:var(--red);color:var(--red);}
+.field-val.sending{animation:blink 0.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* Step progress */
+.step-progress{display:flex;gap:0;margin-bottom:24px;position:relative;}
+.step-progress::before{content:"";position:absolute;top:12px;left:0;right:0;height:2px;background:var(--border);}
+.step-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;z-index:1;}
+.step-circle{width:24px;height:24px;border-radius:50%;background:var(--border);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;transition:all 0.4s;}
+.step-circle.active{background:var(--blue);border-color:var(--blue);color:white;}
+.step-circle.done{background:var(--green);border-color:var(--green);color:white;}
+.step-name{font-size:0.62rem;color:var(--muted);text-align:center;max-width:70px;}
+.step-line{position:absolute;top:12px;left:50%;right:-50%;height:2px;background:var(--border);z-index:0;}
+.step-line.done{background:var(--green);}
+
+/* Controls */
+.btn{padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:0.82rem;font-family:"Inter",sans-serif;font-weight:600;transition:all 0.2s;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{background:rgba(255,255,255,0.05);}
+.btn:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-primary{background:rgba(6,182,212,0.1);color:var(--cyan);border-color:rgba(6,182,212,0.3);}
+.btn-primary:hover{background:rgba(6,182,212,0.2);}
+.btn-green{background:rgba(16,185,129,0.1);color:var(--green);border-color:rgba(16,185,129,0.3);}
+.btn-green:hover{background:rgba(16,185,129,0.2);}
+.btn-reset{background:rgba(239,68,68,0.08);color:var(--red);border-color:rgba(239,68,68,0.2);}
+
+/* Result */
+.result-box{padding:16px;border-radius:10px;margin-top:16px;text-align:center;font-weight:700;font-size:1rem;display:none;}
+.result-box.success{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:var(--green);}
+.result-box.fail{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--red);}
+
+/* Input */
+input[type=text],input[type=password]{width:100%;padding:10px 14px;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:0.88rem;font-family:"Inter",sans-serif;transition:all 0.2s;outline:none;}
+input:focus{border-color:var(--cyan);}
+.input-group{margin-bottom:12px;}
+.input-label{font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:5px;}
+
+/* Math explanation */
+.math-flow{display:flex;flex-direction:column;gap:12px;}
+.math-step{display:flex;gap:14px;padding:12px;background:var(--card2);border-radius:8px;border:1px solid var(--border);align-items:flex-start;}
+.math-step-num{width:24px;height:24px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;flex-shrink:0;margin-top:2px;}
+.math-step-content{flex:1;}
+.math-step-title{font-size:0.85rem;font-weight:700;margin-bottom:3px;}
+.math-formula{font-family:"JetBrains Mono",monospace;font-size:0.8rem;color:var(--cyan);padding:6px 10px;background:rgba(6,182,212,0.06);border-radius:5px;margin:5px 0;border-left:2px solid var(--cyan);}
+.math-step-desc{font-size:0.75rem;color:var(--muted);line-height:1.6;}
+
+/* Properties grid */
+.prop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.prop-card{padding:14px;background:var(--card2);border-radius:8px;border:1px solid var(--border);}
+.prop-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.prop-icon{font-size:1.2rem;}
+.prop-name{font-size:0.82rem;font-weight:700;}
+.prop-yes{color:var(--green);}
+.prop-no{color:var(--red);}
+.prop-detail{font-size:0.75rem;color:var(--muted);line-height:1.5;}
+
+/* Comparison table */
+.cmp-table{width:100%;border-collapse:collapse;}
+.cmp-table th{padding:10px 16px;text-align:left;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);border-bottom:1px solid var(--border);}
+.cmp-table td{padding:10px 16px;font-size:0.82rem;border-bottom:1px solid rgba(255,255,255,0.03);}
+.cmp-table tr:last-child td{border-bottom:none;}
+.cmp-table tr:hover td{background:rgba(255,255,255,0.02);}
+.check{color:var(--green);font-weight:700;}
+.cross{color:var(--red);}
+.partial{color:var(--yellow);}
+
+/* Attack resistance bars */
+.attack-res-list{display:flex;flex-direction:column;gap:10px;}
+.attack-res-item{display:flex;align-items:center;gap:12px;}
+.attack-res-label{font-size:0.78rem;width:160px;flex-shrink:0;}
+.attack-res-bar{flex:1;height:10px;background:var(--border);border-radius:5px;overflow:hidden;}
+.attack-res-fill{height:100%;border-radius:5px;transition:width 0.8s;}
+.attack-res-pct{font-size:0.72rem;font-family:"JetBrains Mono",monospace;width:40px;text-align:right;}
+
+/* Log / narrative */
+.narr-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:"JetBrains Mono",monospace;font-size:0.75rem;height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;}
+.narr-line{line-height:1.5;}
+.narr-client{color:var(--blue);}
+.narr-server{color:var(--green);}
+.narr-crypto{color:var(--cyan);}
+.narr-result{color:var(--yellow);font-weight:700;}
+.narr-ok{color:var(--green);font-weight:700;}
+.narr-fail{color:var(--red);font-weight:700;}
+
+/* ZKP link card */
+.zkp-cta{background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(6,182,212,0.1));border:1px solid rgba(16,185,129,0.25);border-radius:12px;padding:28px;text-align:center;margin-bottom:20px;}
+.zkp-cta-title{font-size:1.1rem;font-weight:800;margin-bottom:8px;}
+.zkp-cta-sub{color:var(--muted);font-size:0.85rem;margin-bottom:20px;}
+.btn-zkp-demo{display:inline-block;padding:12px 28px;border-radius:10px;background:linear-gradient(135deg,var(--green),#059669);color:white;text-decoration:none;font-weight:700;font-size:0.9rem;transition:all 0.2s;border:none;cursor:pointer;}
+.btn-zkp-demo:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(16,185,129,0.3);}
+
+@media(max-width:900px){.sim-grid{grid-template-columns:1fr;}.prop-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<nav>
+<div class="nav-brand"><div class="nav-dot"></div> THREAT INTELLIGENCE PLATFORM</div>
+<div class="nav-links">
+<a href="/security_dashboard">Dashboard</a>
+<a href="/attack_lab">Attack Lab</a>
+<a href="/analytics_page">Analytics</a>
+<a href="/experiments">Experiments</a>
+<a href="/comparison">Comparison</a>
+<a href="/zkp_lab" class="active">ZKP Lab</a>
+<a href="/alerts_page">Alerts</a>
+<a href="/login">Auth</a>
+</div>
+</nav>
+
+<div class="page">
+<div class="page-header">
+  <div>
+    <h1 class="page-title">&#128272; Zero-Knowledge Proof Lab</h1>
+    <p class="page-sub">Interactive ZKP authentication simulation &mdash; step-by-step cryptographic proof visualization</p>
+  </div>
+  <a href="http://localhost:3000" target="_blank" class="btn-zkp-demo">&#128272; Open Full ZKP Demo</a>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" id="tab-sim" onclick="switchTab('sim')">&#9654; Interactive Simulation</button>
+  <button class="tab-btn" id="tab-math" onclick="switchTab('math')">&#8721; Protocol Math</button>
+  <button class="tab-btn" id="tab-props" onclick="switchTab('props')">&#128737; Security Properties</button>
+  <button class="tab-btn" id="tab-compare" onclick="switchTab('compare')">&#128202; vs. Traditional Auth</button>
+</div>
+
+<!-- TAB 1: Interactive Simulation -->
+<div class="tab-pane active" id="pane-sim">
+
+  <!-- ZKP CTA -->
+  <div class="zkp-cta">
+    <div class="zkp-cta-title">&#128272; Full Interactive ZKP Demo</div>
+    <div class="zkp-cta-sub">The complete ZKP registration &amp; login experience with real cryptographic proofs runs in the Next.js app on port 3000.</div>
+    <a href="http://localhost:3000" target="_blank" class="btn-zkp-demo">&#128272; Open ZKP Demo &rarr;</a>
+    <p style="color:var(--dim);font-size:0.72rem;margin-top:10px;">Opens in a new tab at localhost:3000</p>
+  </div>
+
+  <!-- Input controls -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">&#128100; Simulation Setup</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-green" id="btn-register" onclick="zkpRegister()">&#128274; Register</button>
+        <button class="btn btn-primary" id="btn-login" onclick="zkpLogin()" disabled>&#128272; Login (Prove)</button>
+        <button class="btn btn-reset" onclick="zkpReset()">&#8635; Reset</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div>
+          <div class="input-group">
+            <div class="input-label">Password (secret - only CLIENT sees this)</div>
+            <input type="password" id="sim-password" value="MySecret123" placeholder="Enter password">
+          </div>
+          <div class="input-group">
+            <div class="input-label">Wrong password test (for failed proof demo)</div>
+            <input type="text" id="sim-wrong-pw" value="WrongPassword" placeholder="Wrong password">
+          </div>
+        </div>
+        <div>
+          <div class="input-label" style="margin-bottom:8px;">Simulation Mode</div>
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;">
+            <input type="checkbox" id="sim-use-wrong" style="width:auto;margin:0;">
+            <span style="font-size:0.82rem;">Use wrong password (show failed proof)</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;">
+            <input type="checkbox" id="sim-slow" style="width:auto;margin:0;" checked>
+            <span style="font-size:0.82rem;">Slow animation (easier to follow)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Step progress bar -->
+      <div class="step-progress">
+        <div class="step-item">
+          <div class="step-circle" id="sc1">1</div>
+          <div class="step-name">Hash PW</div>
+        </div>
+        <div class="step-item">
+          <div class="step-circle" id="sc2">2</div>
+          <div class="step-name">Witness</div>
+        </div>
+        <div class="step-item">
+          <div class="step-circle" id="sc3">3</div>
+          <div class="step-name">Commitment</div>
+        </div>
+        <div class="step-item">
+          <div class="step-circle" id="sc4">4</div>
+          <div class="step-name">Proof</div>
+        </div>
+        <div class="step-item">
+          <div class="step-circle" id="sc5">5</div>
+          <div class="step-name">Send X</div>
+        </div>
+        <div class="step-item">
+          <div class="step-circle" id="sc6">6</div>
+          <div class="step-name">Verify</div>
+        </div>
+        <div class="step-item">
+          <div class="step-circle" id="sc7">7</div>
+          <div class="step-name">Result</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Client / Server panels -->
+  <div class="sim-grid">
+    <div class="sim-party party-client card" style="margin:0;border-radius:12px;">
+      <div class="sim-party-header">&#128100; CLIENT (Prover)</div>
+      <div class="field-row">
+        <div class="field-label">Password (secret - never sent)</div>
+        <div class="field-val" id="f-password">--</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">H(password) = SHA-256(pw) mod P</div>
+        <div class="field-val" id="f-hpw">--</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Witness (random, stored locally)</div>
+        <div class="field-val" id="f-witness">--</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Random X (per-login)</div>
+        <div class="field-val" id="f-x">--</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Proof = H(pw) x witness x X mod P</div>
+        <div class="field-val" id="f-proof">--</div>
+      </div>
+    </div>
+
+    <div class="sim-channel">
+      <div class="channel-arrow">&#8593;</div>
+      <div class="channel-label" style="font-size:0.62rem;color:var(--dim)">commitment<br>stored</div>
+      <div style="flex:1;width:2px;background:var(--border);margin:4px auto;"></div>
+      <div class="channel-label" style="font-size:0.62rem;color:var(--cyan)">sends:<br>(X, proof)</div>
+      <div class="channel-arrow">&#8595;</div>
+    </div>
+
+    <div class="sim-party party-server card" style="margin:0;border-radius:12px;">
+      <div class="sim-party-header">&#128421; SERVER (Verifier)</div>
+      <div class="field-row">
+        <div class="field-label">Stored commitment (from registration)</div>
+        <div class="field-val" id="f-commitment">--</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Received X from client</div>
+        <div class="field-val" id="f-srv-x">--</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Received proof from client</div>
+        <div class="field-val" id="f-srv-proof">--</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Server computes: commitment x X mod P</div>
+        <div class="field-val" id="f-srv-verify">--</div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Verification: server_val == proof ?</div>
+        <div class="field-val" id="f-result">--</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Narrative log -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Protocol Narrative Log</span></div>
+    <div class="card-body" style="padding:12px;">
+      <div class="narr-box" id="narr-box">
+        <div class="narr-line narr-crypto">[ZKP] Ready. Click Register to begin simulation.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-box" id="sim-result"></div>
+</div>
+
+<!-- TAB 2: Protocol Math -->
+<div class="tab-pane" id="pane-math">
+  <div class="card">
+    <div class="card-header"><span class="card-title">ZKP-Inspired Protocol Mathematics</span></div>
+    <div class="card-body">
+      <div class="math-flow">
+        <div class="math-step">
+          <div class="math-step-num">1</div>
+          <div class="math-step-content">
+            <div class="math-step-title">Public Parameters</div>
+            <div class="math-formula">P = 10,000,000,019 &nbsp; (large prime)</div>
+            <div class="math-step-desc">A large prime P is publicly known and shared between client and server. All arithmetic is performed modulo P. In real ZKP systems this would be a much larger prime or a full elliptic curve group.</div>
+          </div>
+        </div>
+        <div class="math-step">
+          <div class="math-step-num">2</div>
+          <div class="math-step-content">
+            <div class="math-step-title">Password Hashing (Client-side)</div>
+            <div class="math-formula">h = SHA-256(password) mod P</div>
+            <div class="math-step-desc">The password is hashed with SHA-256, then reduced mod P. This gives a numeric representation of the password. The password itself is NEVER sent to the server at any point.</div>
+          </div>
+        </div>
+        <div class="math-step">
+          <div class="math-step-num">3</div>
+          <div class="math-step-content">
+            <div class="math-step-title">Registration: Commitment Generation</div>
+            <div class="math-formula">witness = random(64-bit) mod P<br>commitment = (h &times; witness) mod P</div>
+            <div class="math-step-desc">A random witness value is generated. The commitment = h &times; witness mod P is stored on the server. The witness is kept secret by the client (stored locally). The server sees only the commitment &mdash; not the password or the witness.</div>
+          </div>
+        </div>
+        <div class="math-step">
+          <div class="math-step-num">4</div>
+          <div class="math-step-content">
+            <div class="math-step-title">Login: Proof Generation</div>
+            <div class="math-formula">X = random(64-bit) mod P<br>proof = (h &times; witness &times; X) mod P</div>
+            <div class="math-step-desc">At login, a fresh random nonce X is generated. The proof incorporates h (password hash), witness, and X. Both X and proof are sent to the server. X makes every proof unique &mdash; preventing replay attacks.</div>
+          </div>
+        </div>
+        <div class="math-step">
+          <div class="math-step-num">5</div>
+          <div class="math-step-content">
+            <div class="math-step-title">Server Verification</div>
+            <div class="math-formula">server_val = (commitment &times; X) mod P<br>if server_val == proof: AUTH SUCCESS</div>
+            <div class="math-step-desc">The server computes commitment &times; X mod P. This equals (h &times; witness) &times; X = h &times; witness &times; X = proof. If they match, the client has proven knowledge of the password without revealing it. The server learns NOTHING about the password from this exchange.</div>
+          </div>
+        </div>
+        <div class="math-step">
+          <div class="math-step-num">6</div>
+          <div class="math-step-content">
+            <div class="math-step-title">Why This Works (Intuition)</div>
+            <div class="math-formula">commitment &times; X = (h &times; witness) &times; X = h &times; witness &times; X = proof</div>
+            <div class="math-step-desc">The server can verify the relationship holds without ever computing h directly. Only the legitimate client who knows both h (derived from password) and witness can produce a valid proof. An attacker who intercepts (X, proof) cannot extract h because the modular multiplication is not reversible without knowing witness.</div>
+          </div>
+        </div>
+        <div style="padding:14px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:8px;font-size:0.78rem;color:var(--muted);line-height:1.7;margin-top:8px;">
+          <strong style="color:var(--yellow)">&#9888; Academic Accuracy Notice:</strong>
+          This is a ZKP-<em>inspired educational simulation</em>. The commitment/witness scheme demonstrates ZKP <em>concepts</em> but does not implement a formally proven ZKP protocol. Real-world ZKP systems (e.g., Schnorr Identification, zk-SNARKs, PLONK) use stronger algebraic structures and soundness proofs. This implementation is for educational demonstration only.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: Security Properties -->
+<div class="tab-pane" id="pane-props">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Security Properties of This Implementation</span></div>
+    <div class="card-body">
+      <div class="prop-grid">
+        <div class="prop-card">
+          <div class="prop-header"><div class="prop-icon">&#128274;</div><div class="prop-name prop-yes">Password Never Transmitted</div></div>
+          <div class="prop-detail">The password is hashed locally and only a mathematical proof is sent. An attacker intercepting the network sees only X and proof &mdash; neither reveals the password.</div>
+        </div>
+        <div class="prop-card">
+          <div class="prop-header"><div class="prop-icon">&#128190;</div><div class="prop-name prop-yes">No Plaintext Stored Server-Side</div></div>
+          <div class="prop-detail">The server stores only the commitment value (h &times; witness mod P). Even a complete server database breach does not directly expose user passwords.</div>
+        </div>
+        <div class="prop-card">
+          <div class="prop-header"><div class="prop-icon">&#127922;</div><div class="prop-name prop-yes">Randomized Proofs</div></div>
+          <div class="prop-detail">A fresh random X is generated every login. This means each proof is different even for the same password, preventing replay attacks where an intercepted proof is reused.</div>
+        </div>
+        <div class="prop-card">
+          <div class="prop-header"><div class="prop-icon">&#128272;</div><div class="prop-name prop-yes">Zero-Knowledge Property (Approximate)</div></div>
+          <div class="prop-detail">The server gains no information about the password beyond whether the proof is valid. This is the core ZKP property: prove knowledge without revealing the secret.</div>
+        </div>
+        <div class="prop-card">
+          <div class="prop-header"><div class="prop-icon">&#9888;</div><div class="prop-name prop-no">Witness Storage Risk</div></div>
+          <div class="prop-detail">The client must store the witness value securely (e.g., in localStorage in the Next.js demo). If an attacker steals both the witness and the commitment, they can forge proofs.</div>
+        </div>
+        <div class="prop-card">
+          <div class="prop-header"><div class="prop-icon">&#9888;</div><div class="prop-name prop-no">Not a Formal ZKP Protocol</div></div>
+          <div class="prop-detail">This does NOT implement Schnorr, NIZK, zk-SNARKs, or any formally audited protocol. It is an educational simulation demonstrating ZKP concepts using simple modular arithmetic.</div>
+        </div>
+        <div class="prop-card">
+          <div class="prop-header"><div class="prop-icon">&#127798;</div><div class="prop-name prop-yes">Dictionary Attack Resistance</div></div>
+          <div class="prop-detail">Even if an attacker tries common passwords, they must also know the witness to generate a valid proof. This provides an additional layer beyond just the hash.</div>
+        </div>
+        <div class="prop-card">
+          <div class="prop-header"><div class="prop-icon">&#128737;</div><div class="prop-name prop-yes">Adaptive Auth Integration</div></div>
+          <div class="prop-detail">This platform escalates to ZKP authentication when risk score &ge; 80. High-risk logins are redirected to the ZKP flow, providing maximum security under attack.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Attack Resistance Analysis</span></div>
+    <div class="card-body">
+      <div class="attack-res-list">
+        <div class="attack-res-item">
+          <div class="attack-res-label">Brute Force Attack</div>
+          <div class="attack-res-bar"><div class="attack-res-fill" style="width:85%;background:var(--green)"></div></div>
+          <div class="attack-res-pct" style="color:var(--green)">85%</div>
+        </div>
+        <div class="attack-res-item">
+          <div class="attack-res-label">Dictionary Attack</div>
+          <div class="attack-res-bar"><div class="attack-res-fill" style="width:80%;background:var(--green)"></div></div>
+          <div class="attack-res-pct" style="color:var(--green)">80%</div>
+        </div>
+        <div class="attack-res-item">
+          <div class="attack-res-label">Replay Attack</div>
+          <div class="attack-res-bar"><div class="attack-res-fill" style="width:95%;background:var(--green)"></div></div>
+          <div class="attack-res-pct" style="color:var(--green)">95%</div>
+        </div>
+        <div class="attack-res-item">
+          <div class="attack-res-label">Credential Stuffing</div>
+          <div class="attack-res-bar"><div class="attack-res-fill" style="width:90%;background:var(--green)"></div></div>
+          <div class="attack-res-pct" style="color:var(--green)">90%</div>
+        </div>
+        <div class="attack-res-item">
+          <div class="attack-res-label">Database Breach</div>
+          <div class="attack-res-bar"><div class="attack-res-fill" style="width:75%;background:var(--yellow)"></div></div>
+          <div class="attack-res-pct" style="color:var(--yellow)">75%</div>
+        </div>
+        <div class="attack-res-item">
+          <div class="attack-res-label">Rainbow Table</div>
+          <div class="attack-res-bar"><div class="attack-res-fill" style="width:88%;background:var(--green)"></div></div>
+          <div class="attack-res-pct" style="color:var(--green)">88%</div>
+        </div>
+        <div class="attack-res-item">
+          <div class="attack-res-label">Man-in-the-Middle</div>
+          <div class="attack-res-bar"><div class="attack-res-fill" style="width:70%;background:var(--yellow)"></div></div>
+          <div class="attack-res-pct" style="color:var(--yellow)">70%</div>
+        </div>
+        <div class="attack-res-item">
+          <div class="attack-res-label">Client Witness Theft</div>
+          <div class="attack-res-bar"><div class="attack-res-fill" style="width:30%;background:var(--red)"></div></div>
+          <div class="attack-res-pct" style="color:var(--red)">30%</div>
+        </div>
+      </div>
+      <p style="font-size:0.72rem;color:var(--dim);margin-top:14px;">Note: Percentages represent resistance strength for this educational ZKP implementation, not a formal security proof.</p>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: Comparison -->
+<div class="tab-pane" id="pane-compare">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Authentication Method Comparison</span></div>
+    <div class="card-body" style="padding:0;">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Traditional (bcrypt)</th>
+            <th>Adaptive Auth</th>
+            <th>ZKP-Inspired</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Password sent to server</td><td class="cross">&#10007; Yes (hashed)</td><td class="cross">&#10007; Yes (hashed)</td><td class="check">&#10003; Never</td></tr>
+          <tr><td>Password stored on server</td><td class="partial">&#9651; Hash only</td><td class="partial">&#9651; Hash only</td><td class="check">&#10003; Commitment only</td></tr>
+          <tr><td>Replay attack protection</td><td class="cross">&#10007; No</td><td class="partial">&#9651; Session tokens</td><td class="check">&#10003; Yes (random X)</td></tr>
+          <tr><td>Adaptive risk response</td><td class="cross">&#10007; No</td><td class="check">&#10003; Yes</td><td class="check">&#10003; Yes (triggered)</td></tr>
+          <tr><td>Attack detection</td><td class="cross">&#10007; No</td><td class="check">&#10003; Yes (risk engine)</td><td class="check">&#10003; Yes</td></tr>
+          <tr><td>Performance overhead</td><td class="check">&#10003; Low</td><td class="partial">&#9651; Medium</td><td class="cross">&#10007; Higher</td></tr>
+          <tr><td>User experience</td><td class="check">&#10003; Simple</td><td class="partial">&#9651; Context-dependent</td><td class="cross">&#10007; More complex</td></tr>
+          <tr><td>Brute force resistance</td><td class="partial">&#9651; bcrypt slows it</td><td class="check">&#10003; + lockout</td><td class="check">&#10003; + witness needed</td></tr>
+          <tr><td>Dictionary attack resistance</td><td class="partial">&#9651; Bcrypt helps</td><td class="check">&#10003; + detection</td><td class="check">&#10003; Witness required</td></tr>
+          <tr><td>SQL injection immunity</td><td class="cross">&#10007; Vulnerable if parameterization fails</td><td class="partial">&#9651; Input sanitized</td><td class="check">&#10003; No plaintext query</td></tr>
+          <tr><td>Standardized protocol</td><td class="check">&#10003; Yes (bcrypt)</td><td class="check">&#10003; Industry standard</td><td class="cross">&#10007; Sim only</td></tr>
+          <tr><td>Production ready</td><td class="check">&#10003; Yes</td><td class="check">&#10003; Yes</td><td class="cross">&#10007; Demo only</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<script>
+// ZKP parameters
+var P = 10000000019n; // BigInt prime
+var simState = {registered: false, commitment: null, witness: null, hpw: null};
+
+function switchTab(t) {
+  ['sim','math','props','compare'].forEach(function(id) {
+    document.getElementById('tab-' + id).classList.toggle('active', id === t);
+    document.getElementById('pane-' + id).classList.toggle('active', id === t);
+  });
+}
+
+function narr(msg, cls) {
+  var box = document.getElementById('narr-box');
+  var d = document.createElement('div');
+  d.className = 'narr-line ' + (cls || '');
+  d.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setStep(n, state) {
+  var el = document.getElementById('sc' + n);
+  el.className = 'step-circle ' + (state === 'active' ? 'active' : state === 'done' ? 'done' : '');
+  if (state === 'done') el.textContent = '\u2713';
+}
+
+function setField(id, val, cls) {
+  var el = document.getElementById(id);
+  el.textContent = val;
+  el.className = 'field-val ' + (cls || '');
+}
+
+function truncate(bigval) {
+  var s = bigval.toString();
+  return s.length > 12 ? s.slice(0,6) + '...' + s.slice(-4) : s;
+}
+
+async function hashPassword(password) {
+  var encoder = new TextEncoder();
+  var data = encoder.encode(password);
+  var hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  var hashArray = new Uint8Array(hashBuffer);
+  var hex = '';
+  for (var i = 0; i < hashArray.length; i++) hex += hashArray[i].toString(16).padStart(2,'0');
+  return BigInt('0x' + hex);
+}
+
+function randomBigInt(bits) {
+  var bytes = Math.ceil(bits / 8);
+  var arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  var result = 0n;
+  for (var i = 0; i < arr.length; i++) result = (result << 8n) + BigInt(arr[i]);
+  return result % P;
+}
+
+function delay(ms) { return new Promise(function(r){ setTimeout(r, ms); }); }
+
+async function zkpRegister() {
+  var pw = document.getElementById('sim-password').value;
+  if (!pw) { narr('ERROR: Enter a password first.', 'narr-fail'); return; }
+  var slow = document.getElementById('sim-slow').checked;
+  var D = slow ? 600 : 100;
+
+  document.getElementById('btn-register').disabled = true;
+  document.getElementById('btn-login').disabled = true;
+  document.getElementById('sim-result').style.display = 'none';
+  for (var i = 1; i <= 7; i++) { document.getElementById('sc'+i).className = 'step-circle'; document.getElementById('sc'+i).textContent = i; }
+
+  narr('--- REGISTRATION PHASE ---', 'narr-crypto');
+  narr('Client: Got password from user.', 'narr-client');
+  setField('f-password', '(hidden - ' + pw.length + ' chars)', 'highlight');
+  await delay(D);
+
+  setStep(1, 'active');
+  narr('Client: Computing SHA-256(password) mod P...', 'narr-client');
+  var fullHash = await hashPassword(pw);
+  var h = fullHash % P;
+  setField('f-hpw', truncate(h) + ' (mod P)', 'highlight');
+  await delay(D);
+  setStep(1, 'done');
+  narr('Client: H(pw) = ' + truncate(h) + '  [password hash - NEVER sent to server]', 'narr-crypto');
+
+  setStep(2, 'active');
+  await delay(D);
+  var witness = randomBigInt(64);
+  setField('f-witness', truncate(witness) + ' (random)', 'highlight');
+  setStep(2, 'done');
+  narr('Client: Generated random witness = ' + truncate(witness) + '  [stored locally]', 'narr-crypto');
+
+  setStep(3, 'active');
+  await delay(D);
+  var commitment = (h * witness) % P;
+  setField('f-commitment', truncate(commitment), 'highlight');
+  setField('f-srv-x', '--', '');
+  setField('f-srv-proof', '--', '');
+  setField('f-srv-verify', '--', '');
+  setField('f-result', '--', '');
+  setStep(3, 'done');
+  narr('Client: commitment = H(pw) x witness mod P = ' + truncate(commitment), 'narr-crypto');
+  narr('Client -> Server: Sending commitment (password NOT included)...', 'narr-client');
+  await delay(D * 1.5);
+  narr('Server: Stored commitment = ' + truncate(commitment), 'narr-server');
+
+  simState = {registered: true, commitment: commitment, witness: witness, hpw: h};
+  document.getElementById('btn-login').disabled = false;
+  document.getElementById('btn-register').disabled = false;
+  narr('--- REGISTRATION COMPLETE ---', 'narr-ok');
+  narr('Ready for LOGIN simulation.', 'narr-crypto');
+}
+
+async function zkpLogin() {
+  if (!simState.registered) { narr('ERROR: Register first!', 'narr-fail'); return; }
+  var slow = document.getElementById('sim-slow').checked;
+  var D = slow ? 600 : 100;
+  var useWrong = document.getElementById('sim-use-wrong').checked;
+  var pw = useWrong ? document.getElementById('sim-wrong-pw').value : document.getElementById('sim-password').value;
+
+  document.getElementById('btn-login').disabled = true;
+  document.getElementById('btn-register').disabled = true;
+  for (var i = 4; i <= 7; i++) { document.getElementById('sc'+i).className = 'step-circle'; document.getElementById('sc'+i).textContent = i; }
+  document.getElementById('sim-result').style.display = 'none';
+
+  narr('--- LOGIN PHASE ---', 'narr-crypto');
+  narr('Client: User attempting login with ' + (useWrong ? 'WRONG' : 'correct') + ' password.', 'narr-client');
+  await delay(D);
+
+  setStep(4, 'active');
+  var fullHash2 = await hashPassword(pw);
+  var h2 = fullHash2 % P;
+  narr('Client: H(login_pw) = ' + truncate(h2), 'narr-crypto');
+  if (useWrong) narr('Note: Wrong password gives different hash!', 'narr-fail');
+  await delay(D);
+  setStep(4, 'done');
+
+  setStep(5, 'active');
+  var X = randomBigInt(64);
+  setField('f-x', truncate(X) + ' (fresh random)', 'highlight');
+  narr('Client: Generated fresh random X = ' + truncate(X), 'narr-crypto');
+  await delay(D);
+  setStep(5, 'done');
+
+  var proof = (h2 * simState.witness * X) % P;
+  setField('f-proof', truncate(proof), 'highlight');
+  narr('Client: proof = H(pw) x witness x X mod P = ' + truncate(proof), 'narr-crypto');
+  narr('Client -> Server: Sending (X, proof)... password NOT sent!', 'narr-client');
+  await delay(D * 1.5);
+
+  setField('f-srv-x', truncate(X), 'highlight');
+  setField('f-srv-proof', truncate(proof), 'highlight');
+  narr('Server: Received X = ' + truncate(X) + ', proof = ' + truncate(proof), 'narr-server');
+  await delay(D);
+
+  setStep(6, 'active');
+  var serverVal = (simState.commitment * X) % P;
+  setField('f-srv-verify', truncate(serverVal), 'highlight');
+  narr('Server: Computes commitment x X mod P = ' + truncate(serverVal), 'narr-server');
+  await delay(D);
+  setStep(6, 'done');
+
+  setStep(7, 'active');
+  await delay(D);
+  var valid = serverVal === proof;
+  var resultEl = document.getElementById('sim-result');
+
+  if (valid) {
+    setField('f-result', 'PROOF VALID - AUTHENTICATED!', 'success');
+    resultEl.className = 'result-box success';
+    resultEl.textContent = '\u2713 Zero-Knowledge Proof VERIFIED! Client proved knowledge of password without revealing it.';
+    narr('Server: serverVal (' + truncate(serverVal) + ') == proof (' + truncate(proof) + ') ? YES!', 'narr-server');
+    narr('Server: AUTHENTICATION SUCCESS - ZKP verified!', 'narr-ok');
+    setStep(7, 'done');
+  } else {
+    setField('f-result', 'PROOF INVALID - AUTHENTICATION FAILED!', 'fail');
+    resultEl.className = 'result-box fail';
+    resultEl.textContent = '\u2717 Proof INVALID! Client could not prove knowledge. Authentication denied.';
+    narr('Server: serverVal (' + truncate(serverVal) + ') != proof (' + truncate(proof) + ') - MISMATCH!', 'narr-server');
+    narr('Server: AUTHENTICATION FAILED - ZKP rejected!', 'narr-fail');
+    document.getElementById('sc7').className = 'step-circle';
+    document.getElementById('sc7').style.background = 'var(--red)';
+    document.getElementById('sc7').style.borderColor = 'var(--red)';
+    document.getElementById('sc7').style.color = 'white';
+    document.getElementById('sc7').textContent = '\u2717';
+  }
+  resultEl.style.display = 'block';
+  document.getElementById('btn-login').disabled = false;
+  document.getElementById('btn-register').disabled = false;
+}
+
+function zkpReset() {
+  simState = {registered:false,commitment:null,witness:null,hpw:null};
+  var fields = ['f-password','f-hpw','f-witness','f-x','f-proof','f-commitment','f-srv-x','f-srv-proof','f-srv-verify','f-result'];
+  fields.forEach(function(id){ setField(id, '--', ''); });
+  for (var i = 1; i <= 7; i++) { var el = document.getElementById('sc'+i); el.className='step-circle'; el.textContent=i; el.style.background=''; el.style.borderColor=''; el.style.color=''; }
+  document.getElementById('btn-login').disabled = true;
+  document.getElementById('btn-register').disabled = false;
+  document.getElementById('sim-result').style.display = 'none';
+  document.getElementById('narr-box').innerHTML = '<div class="narr-line narr-crypto">[ZKP] Reset. Ready for new simulation.</div>';
+}
+</script>
+</body>
+</html>

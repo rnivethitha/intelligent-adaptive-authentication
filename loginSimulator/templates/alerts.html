@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Alerts - Threat Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#060b14;--card:#0d1321;--card2:#111827;--border:#1e2d45;--text:#e2e8f0;--muted:#64748b;--dim:#475569;--blue:#3b82f6;--cyan:#06b6d4;--green:#10b981;--yellow:#f59e0b;--orange:#f97316;--red:#ef4444;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:"Inter",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+nav{background:rgba(13,19,33,0.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;}
+.nav-brand{font-weight:700;font-size:0.95rem;color:var(--cyan);display:flex;align-items:center;gap:10px;}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+.nav-links{display:flex;gap:4px;}
+.nav-links a{color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:500;transition:all 0.2s;}
+.nav-links a:hover,.nav-links a.active{color:var(--text);background:#161e2e;}
+.nav-links a.active{color:var(--cyan);}
+.page{padding:24px;max-width:1200px;margin:0 auto;}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:16px;}
+.page-title{font-size:1.5rem;font-weight:800;margin-bottom:4px;}
+.page-sub{color:var(--muted);font-size:0.85rem;}
+.header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.stat-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.stat-label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:6px;}
+.stat-val{font-size:1.5rem;font-weight:800;line-height:1;}
+.stat-card.crit{border-color:rgba(239,68,68,0.3);}
+.stat-card.high{border-color:rgba(249,115,22,0.3);}
+.stat-card.med{border-color:rgba(245,158,11,0.3);}
+.stat-card.low{border-color:rgba(59,130,246,0.3);}
+.filter-bar{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.filter-label{font-size:0.78rem;color:var(--muted);font-weight:600;}
+.filter-btn{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:0.78rem;font-family:"Inter",sans-serif;transition:all 0.2s;}
+.filter-btn:hover,.filter-btn.active{color:var(--text);border-color:var(--cyan);background:rgba(6,182,212,0.1);}
+.filter-btn.active{color:var(--cyan);}
+.alerts-container{display:flex;flex-direction:column;gap:12px;}
+.alert-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:all 0.3s;}
+.alert-card:hover{border-color:rgba(255,255,255,0.1);}
+.alert-card.acknowledged{opacity:0.5;}
+.alert-inner{display:flex;align-items:flex-start;}
+.alert-severity-bar{width:4px;flex-shrink:0;align-self:stretch;}
+.sev-critical .alert-severity-bar{background:var(--red);}
+.sev-high .alert-severity-bar{background:var(--orange);}
+.sev-medium .alert-severity-bar{background:var(--yellow);}
+.sev-low .alert-severity-bar{background:var(--blue);}
+.sev-info .alert-severity-bar{background:var(--dim);}
+.alert-body{flex:1;padding:16px;display:flex;align-items:flex-start;gap:14px;}
+.alert-content{flex:1;}
+.alert-top{display:flex;align-items:center;gap:10px;margin-bottom:5px;flex-wrap:wrap;}
+.alert-title{font-size:0.9rem;font-weight:700;}
+.sev-badge{padding:2px 8px;border-radius:4px;font-size:0.65rem;font-weight:800;text-transform:uppercase;}
+.sev-critical .sev-badge{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+.sev-high .sev-badge{background:rgba(249,115,22,0.15);color:var(--orange);border:1px solid rgba(249,115,22,0.3);}
+.sev-medium .sev-badge{background:rgba(245,158,11,0.15);color:var(--yellow);border:1px solid rgba(245,158,11,0.3);}
+.sev-low .sev-badge{background:rgba(59,130,246,0.15);color:var(--blue);border:1px solid rgba(59,130,246,0.3);}
+.sev-info .sev-badge{background:rgba(100,116,139,0.15);color:var(--muted);border:1px solid rgba(100,116,139,0.3);}
+.ack-badge{padding:2px 8px;border-radius:4px;font-size:0.65rem;font-weight:700;background:rgba(16,185,129,0.1);color:var(--green);border:1px solid rgba(16,185,129,0.2);}
+.alert-desc{font-size:0.8rem;color:var(--muted);margin-bottom:8px;line-height:1.5;}
+.alert-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:0.72rem;color:var(--dim);}
+.alert-actions{display:flex;gap:8px;flex-shrink:0;padding:16px 16px 16px 0;align-self:flex-start;}
+.btn-ack{padding:6px 14px;border-radius:6px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.1);color:var(--green);cursor:pointer;font-size:0.75rem;font-weight:600;transition:all 0.2s;}
+.btn-ack:hover{background:rgba(16,185,129,0.2);}
+.btn-dismiss{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:0.75rem;transition:all 0.2s;}
+.btn-dismiss:hover{color:var(--red);}
+.btn{padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:0.82rem;font-weight:600;transition:all 0.2s;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{background:rgba(255,255,255,0.05);}
+.btn-danger{background:rgba(239,68,68,0.1);color:var(--red);border-color:rgba(239,68,68,0.3);}
+.btn-primary{background:rgba(6,182,212,0.1);color:var(--cyan);border-color:rgba(6,182,212,0.3);}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted);}
+.empty-icon{font-size:3rem;margin-bottom:12px;}
+.empty-state h3{font-size:1rem;margin-bottom:6px;color:var(--text);}
+.live-badge{display:inline-flex;align-items:center;gap:5px;font-size:0.72rem;font-weight:700;color:var(--green);padding:4px 10px;border-radius:20px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.06);}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+.timeline-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px;}
+.timeline-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:12px;}
+.timeline-strip{display:flex;gap:4px;height:40px;align-items:flex-end;}
+.timeline-bar{flex:1;border-radius:3px 3px 0 0;min-height:4px;transition:height 0.3s;}
+@media(max-width:900px){.stat-row{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:600px){.stat-row{grid-template-columns:1fr 1fr;}.alert-actions{flex-direction:column;}}
+</style>
+</head>
+<body>
+<nav>
+<div class="nav-brand"><div class="nav-dot"></div> THREAT INTELLIGENCE PLATFORM</div>
+<div class="nav-links">
+<a href="/security_dashboard">Dashboard</a>
+<a href="/attack_lab">Attack Lab</a>
+<a href="/analytics_page">Analytics</a>
+<a href="/experiments">Experiments</a>
+<a href="/comparison">Comparison</a>
+<a href="/zkp_lab">ZKP Lab</a>
+<a href="/alerts_page" class="active">Alerts</a>
+<a href="/login">Auth</a>
+</div>
+</nav>
+<div class="page">
+<div class="page-header">
+  <div>
+    <h1 class="page-title">&#128680; Security Alerts</h1>
+    <p class="page-sub">Real-time threat alerts &mdash; SOC monitoring center</p>
+  </div>
+  <div class="header-actions">
+    <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+    <button class="btn btn-primary" id="btn-refresh" onclick="refreshAlerts()">&#8635; Refresh</button>
+    <button class="btn" id="btn-ack-all" onclick="acknowledgeAll()">&#10003; Ack All</button>
+    <button class="btn btn-danger" id="btn-clear-all" onclick="clearAllAlerts()">&#128465; Clear All</button>
+  </div>
+</div>
+
+<div class="stat-row">
+  <div class="stat-card crit"><div class="stat-label">Critical</div><div class="stat-val" id="cnt-critical" style="color:var(--red)">0</div></div>
+  <div class="stat-card high"><div class="stat-label">High</div><div class="stat-val" id="cnt-high" style="color:var(--orange)">0</div></div>
+  <div class="stat-card med"><div class="stat-label">Medium</div><div class="stat-val" id="cnt-medium" style="color:var(--yellow)">0</div></div>
+  <div class="stat-card low"><div class="stat-label">Low</div><div class="stat-val" id="cnt-low" style="color:var(--blue)">0</div></div>
+  <div class="stat-card"><div class="stat-label">Info</div><div class="stat-val" id="cnt-info" style="color:var(--muted)">0</div></div>
+</div>
+
+<div class="timeline-card">
+  <div class="timeline-title">Alert Activity (Last 24 Hours)</div>
+  <div class="timeline-strip" id="timeline-strip"></div>
+</div>
+
+<div class="filter-bar">
+  <span class="filter-label">Filter:</span>
+  <button class="filter-btn active" id="fb-all" onclick="setFilter(this,'all')">All</button>
+  <button class="filter-btn" id="fb-crit" onclick="setFilter(this,'CRITICAL')">&#128308; Critical</button>
+  <button class="filter-btn" id="fb-high" onclick="setFilter(this,'HIGH')">&#128992; High</button>
+  <button class="filter-btn" id="fb-med" onclick="setFilter(this,'MEDIUM')">&#128993; Medium</button>
+  <button class="filter-btn" id="fb-low" onclick="setFilter(this,'LOW')">&#128309; Low</button>
+  <button class="filter-btn" id="fb-info" onclick="setFilter(this,'INFO')">Info</button>
+  <button class="filter-btn" id="fb-unacked" onclick="setFilter(this,'unacked')">&#9889; Unacknowledged</button>
+  <span style="margin-left:auto;font-size:0.75rem;color:var(--dim)" id="alert-count-text">Loading...</span>
+</div>
+
+<div class="alerts-container" id="alerts-container">
+  <div class="empty-state"><div class="empty-icon">&#8987;</div><h3>Loading alerts...</h3></div>
+</div>
+</div>
+
+<script>
+var allAlerts = [];
+var currentFilter = 'all';
+var SEV_CLASSES = {CRITICAL:'sev-critical',HIGH:'sev-high',MEDIUM:'sev-medium',LOW:'sev-low',INFO:'sev-info'};
+
+function formatTime(ts) {
+  if (!ts) return '--';
+  var d = new Date(ts.replace(' ','T'));
+  var now = new Date();
+  var diff = Math.floor((now - d) / 1000);
+  if (diff < 60) return diff + 's ago';
+  if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  return d.toLocaleDateString();
+}
+
+function setFilter(el, f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(function(b){ b.classList.remove('active'); });
+  el.classList.add('active');
+  renderAlerts();
+}
+
+function getFiltered() {
+  if (currentFilter === 'all') return allAlerts;
+  if (currentFilter === 'unacked') return allAlerts.filter(function(a){ return !a.acknowledged; });
+  return allAlerts.filter(function(a){ return a.severity === currentFilter; });
+}
+
+function renderAlerts() {
+  var filtered = getFiltered();
+  var container = document.getElementById('alerts-container');
+  document.getElementById('alert-count-text').textContent = 'Showing ' + filtered.length + ' of ' + allAlerts.length + ' alerts';
+  var counts = {CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0,INFO:0};
+  allAlerts.forEach(function(a){ if (counts[a.severity] !== undefined) counts[a.severity]++; });
+  ['critical','high','medium','low','info'].forEach(function(s){
+    var el = document.getElementById('cnt-' + s);
+    if (el) el.textContent = counts[s.toUpperCase()];
+  });
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128737;</div><h3>No alerts found</h3><p>' +
+      (currentFilter === 'all' ? 'Run an attack simulation to trigger alerts.' : 'No ' + currentFilter + ' alerts found.') +
+      '</p></div>';
+    return;
+  }
+  container.innerHTML = filtered.map(function(a) {
+    var sc = SEV_CLASSES[a.severity] || 'sev-info';
+    var acked = a.acknowledged;
+    var timeStr = formatTime(a.created_at || a.timestamp);
+    return '<div class="alert-card ' + sc + (acked ? ' acknowledged' : '') + '" id="alert-' + a.id + '">' +
+      '<div class="alert-inner"><div class="alert-severity-bar"></div><div class="alert-body"><div class="alert-content">' +
+      '<div class="alert-top"><span class="alert-title">' + (a.title || 'Security Alert') + '</span>' +
+      '<span class="sev-badge">' + a.severity + '</span>' +
+      (acked ? '<span class="ack-badge">&#10003; Acknowledged</span>' : '') +
+      '</div><div class="alert-desc">' + (a.description || a.message || 'Security event detected.') + '</div>' +
+      '<div class="alert-meta">' + timeStr +
+      (a.username ? ' &nbsp;&middot;&nbsp; User: ' + a.username : '') +
+      (a.risk_score ? ' &nbsp;&middot;&nbsp; Risk: ' + a.risk_score : '') +
+      '</div></div></div>' +
+      '<div class="alert-actions">' +
+      (!acked ? '<button class="btn-ack" onclick="ackAlert(' + a.id + ')">&#10003; Acknowledge</button>' : '') +
+      '<button class="btn-dismiss" onclick="dismissAlert(' + a.id + ')">&#215;</button>' +
+      '</div></div></div>';
+  }).join('');
+}
+
+function renderTimeline() {
+  var strip = document.getElementById('timeline-strip');
+  var bins = new Array(24).fill(0);
+  var now = new Date();
+  allAlerts.forEach(function(a) {
+    var ts = a.created_at || a.timestamp;
+    if (!ts) return;
+    var d = new Date(ts.replace(' ','T'));
+    var h = Math.floor((now - d) / 3600000);
+    if (h >= 0 && h < 24) bins[23 - h]++;
+  });
+  var maxVal = Math.max.apply(null, bins.concat([1]));
+  strip.innerHTML = bins.map(function(val, i) {
+    var h = Math.round((val / maxVal) * 36) + 4;
+    var col = val === 0 ? 'var(--border)' : val > 3 ? 'var(--red)' : val > 1 ? 'var(--orange)' : 'var(--blue)';
+    return '<div class="timeline-bar" style="height:' + h + 'px;background:' + col + '" title="' + val + ' alert(s) ' + (23-i) + 'h ago"></div>';
+  }).join('');
+}
+
+async function refreshAlerts() {
+  try {
+    var res = await fetch('/api/security/alerts?all=true');
+    var data = await res.json();
+    allAlerts = data.alerts || [];
+    renderTimeline();
+    renderAlerts();
+  } catch(e) { console.error(e); }
+}
+
+async function ackAlert(id) {
+  try {
+    await fetch('/api/security/alerts/' + id + '/acknowledge', {method:'POST'});
+    var a = allAlerts.find(function(x){ return x.id == id; });
+    if (a) a.acknowledged = true;
+    renderAlerts();
+  } catch(e) { console.error(e); }
+}
+
+async function acknowledgeAll() {
+  for (var a of allAlerts.filter(function(x){ return !x.acknowledged; })) {
+    await fetch('/api/security/alerts/' + a.id + '/acknowledge', {method:'POST'});
+    a.acknowledged = true;
+  }
+  renderAlerts();
+}
+
+function dismissAlert(id) {
+  allAlerts = allAlerts.filter(function(a){ return a.id != id; });
+  renderAlerts();
+}
+
+async function clearAllAlerts() {
+  if (!confirm('Clear ALL security alerts? This cannot be undone.')) return;
+  try {
+    await fetch('/api/security/alerts/clear', {method:'POST'});
+    allAlerts = [];
+    renderTimeline();
+    renderAlerts();
+  } catch(e) { console.error(e); }
+}
+
+refreshAlerts();
+setInterval(refreshAlerts, 10000);
+</script>
+</body>
+</html>

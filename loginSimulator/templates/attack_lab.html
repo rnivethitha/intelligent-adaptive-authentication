@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attack Lab — Threat Intelligence Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #060b14; --card: #0d1321; --card2: #111827;
+            --border: #1e2d45; --text: #e2e8f0; --muted: #64748b; --dim: #475569;
+            --blue: #3b82f6; --cyan: #06b6d4; --green: #10b981;
+            --yellow: #f59e0b; --orange: #f97316; --red: #ef4444;
+        }
+        * { margin:0;padding:0;box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh; }
+        nav {
+            background:rgba(13,19,33,0.95);backdrop-filter:blur(10px);
+            border-bottom:1px solid var(--border);padding:0 24px;
+            display:flex;align-items:center;justify-content:space-between;height:56px;
+            position:sticky;top:0;z-index:100;
+        }
+        .nav-brand { font-weight:700;font-size:0.95rem;color:var(--cyan);display:flex;align-items:center;gap:10px; }
+        .nav-dot { width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.5} }
+        .nav-links { display:flex;gap:4px; }
+        .nav-links a { color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:500;transition:all 0.2s; }
+        .nav-links a:hover,.nav-links a.active { color:var(--text);background:#161e2e; }
+        .nav-links a.active { color:var(--cyan); }
+        .page { padding:24px;max-width:1400px;margin:0 auto; }
+
+        .grid-2 { display:grid;grid-template-columns:380px 1fr;gap:20px; }
+
+        .card { background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden; }
+        .card-header { padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between; }
+        .card-title { font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted); }
+        .card-body { padding:18px; }
+
+        /* Controls */
+        .form-group { margin-bottom:14px; }
+        .form-label { display:block;font-size:0.75rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px; }
+        select, .select-like {
+            width:100%;padding:10px 14px;background:var(--card2);
+            border:1px solid var(--border);border-radius:8px;
+            color:var(--text);font-size:0.88rem;font-family:'Inter',sans-serif;
+            cursor:pointer;transition:border-color 0.2s;
+        }
+        select:focus { outline:none;border-color:var(--blue); }
+        .attack-buttons { display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px; }
+        .atk-btn {
+            padding:10px 8px;border-radius:8px;border:1px solid var(--border);
+            background:var(--card2);color:var(--muted);cursor:pointer;
+            font-size:0.78rem;font-weight:600;font-family:'Inter',sans-serif;
+            transition:all 0.2s;text-align:center;
+        }
+        .atk-btn:hover { border-color:var(--orange);color:var(--orange);background:rgba(249,115,22,0.1); }
+        .atk-btn.selected { border-color:var(--orange);color:var(--orange);background:rgba(249,115,22,0.15); }
+
+        .btn-start {
+            width:100%;padding:14px;border-radius:8px;
+            background:linear-gradient(135deg,#ef4444,#dc2626);
+            color:white;border:none;cursor:pointer;
+            font-size:0.92rem;font-weight:700;font-family:'Inter',sans-serif;
+            letter-spacing:0.05em;transition:all 0.2s;
+            text-transform:uppercase;
+        }
+        .btn-start:hover { transform:translateY(-1px);box-shadow:0 4px 15px rgba(239,68,68,0.3); }
+        .btn-start:disabled { opacity:0.5;cursor:not-allowed;transform:none;box-shadow:none; }
+
+        /* Risk Live Display */
+        .live-risk-box {
+            background:var(--card2);border-radius:10px;border:1px solid var(--border);
+            padding:16px;margin-bottom:14px;text-align:center;
+        }
+        .live-risk-label { font-size:0.68rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px; }
+        .live-risk-value { font-size:3rem;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1; }
+        .live-risk-policy { font-size:0.75rem;margin-top:4px;font-weight:600; }
+        .live-risk-before-after {
+            display:flex;justify-content:space-around;margin-top:10px;padding-top:10px;
+            border-top:1px solid var(--border);
+        }
+        .ba-item { text-align:center; }
+        .ba-label { font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em; }
+        .ba-value { font-size:0.95rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--text); }
+
+        /* Console */
+        .console-wrap {
+            background:#020408;border-radius:10px;border:1px solid var(--border);
+            font-family:'JetBrains Mono',monospace;font-size:0.78rem;
+            height:420px;overflow-y:auto;padding:14px;
+            position:relative;
+        }
+        .console-line { padding:1px 0;line-height:1.6; }
+        .console-line.success { color:#10b981; }
+        .console-line.warning { color:#f59e0b; }
+        .console-line.error   { color:#ef4444; }
+        .console-line.info    { color:#3b82f6; }
+        .console-line.normal  { color:#94a3b8; }
+        .console-cursor { display:inline-block;width:8px;height:14px;background:#3b82f6;animation:blink 1s infinite;vertical-align:middle; }
+        @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+        .console-header {
+            background:#020408;border-radius:10px 10px 0 0;
+            border:1px solid var(--border);border-bottom:none;
+            padding:8px 14px;display:flex;align-items:center;gap:8px;
+        }
+        .dot-r { width:10px;height:10px;border-radius:50%;background:#ef4444; }
+        .dot-y { width:10px;height:10px;border-radius:50%;background:#f59e0b; }
+        .dot-g { width:10px;height:10px;border-radius:50%;background:#10b981; }
+        .console-title { font-size:0.72rem;color:var(--muted);margin-left:4px;font-family:'JetBrains Mono',monospace; }
+
+        /* Stats during attack */
+        .attack-stats {
+            display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;
+        }
+        .attack-stat {
+            background:var(--card2);border-radius:8px;border:1px solid var(--border);
+            padding:10px;text-align:center;
+        }
+        .attack-stat-label { font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px; }
+        .attack-stat-value { font-size:1.2rem;font-weight:700;font-family:'JetBrains Mono',monospace; }
+
+        /* Progress */
+        .detection-bar { height:4px;background:var(--border);border-radius:2px;margin:10px 0;overflow:hidden; }
+        .detection-fill { height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--orange));transition:width 0.5s;border-radius:2px; }
+
+        /* Result panel */
+        #result-panel {
+            display:none;background:var(--card2);border-radius:10px;
+            border:1px solid var(--border);padding:16px;margin-top:12px;
+        }
+        .result-header { font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:10px; }
+        .result-row { display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-size:0.8rem; }
+        .result-row:last-child { border:none; }
+        .result-label { color:var(--muted); }
+        .result-value { font-weight:600;font-family:'JetBrains Mono',monospace; }
+
+        ::-webkit-scrollbar { width:4px; }
+        ::-webkit-scrollbar-track { background:var(--card); }
+        ::-webkit-scrollbar-thumb { background:var(--border);border-radius:2px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand"><div class="nav-dot"></div> THREAT INTELLIGENCE PLATFORM</div>
+    <div class="nav-links">
+        <a href="/security_dashboard">Dashboard</a>
+        <a href="/attack_lab" class="active">Attack Lab</a>
+        <a href="/analytics_page">Analytics</a>
+        <a href="/experiments">Experiments</a>
+        <a href="/comparison">Comparison</a>
+        <a href="/zkp_lab">ZKP Lab</a>
+        <a href="/alerts_page">Alerts</a>
+        <a href="/login">Auth</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div style="margin-bottom:20px">
+        <h1 style="font-size:1.4rem;font-weight:800;margin-bottom:4px">⚔️ Attack Lab</h1>
+        <p style="color:var(--muted);font-size:0.85rem">
+            Controlled educational attack simulations with live risk scoring and adaptive authentication.
+        </p>
+    </div>
+
+    <div class="grid-2">
+        <!-- LEFT — Controls -->
+        <div style="display:flex;flex-direction:column;gap:14px">
+
+            <!-- Attack Type -->
+            <div class="card">
+                <div class="card-header"><span class="card-title">Attack Configuration</span></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <div class="form-label">Attack Type</div>
+                        <div class="attack-buttons">
+                            <button class="atk-btn" onclick="selectAttack('brute_force',this)">🔨 Brute Force</button>
+                            <button class="atk-btn" onclick="selectAttack('dictionary',this)">📖 Dictionary</button>
+                            <button class="atk-btn" onclick="selectAttack('hybrid',this)">⚡ Hybrid</button>
+                            <button class="atk-btn" onclick="selectAttack('rule_based',this)">📐 Rule-Based</button>
+                            <button class="atk-btn" onclick="selectAttack('credential_stuffing',this)">💳 Cred Stuffing</button>
+                            <button class="atk-btn" onclick="selectAttack('rainbow',this)">🌈 Rainbow Table</button>
+                        </div>
+                        <div style="font-size:0.78rem;color:var(--cyan);font-weight:600" id="selected-attack-label">
+                            No attack selected
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label">Target Account</div>
+                        <select id="target-user">
+                            <option value="alice">alice (password123)</option>
+                            <option value="bob">bob (admin123)</option>
+                            <option value="charlie">charlie (qwerty)</option>
+                            <option value="dave">dave (123456)</option>
+                            <option value="eve">eve (sunshine)</option>
+                            <option value="guest">guest (guest)</option>
+                        </select>
+                    </div>
+
+                    <button class="btn-start" id="startBtn" onclick="startAttack()">
+                        ▶ START SIMULATION
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Risk -->
+            <div class="live-risk-box">
+                <div class="live-risk-label">Live Risk Score</div>
+                <div class="live-risk-value" id="live-risk" style="color:var(--green)">0</div>
+                <div class="live-risk-policy" id="live-policy" style="color:var(--green)">NORMAL AUTH</div>
+                <div class="detection-bar"><div class="detection-fill" id="risk-fill"></div></div>
+                <div class="live-risk-before-after">
+                    <div class="ba-item">
+                        <div class="ba-label">Before</div>
+                        <div class="ba-value" id="risk-before">—</div>
+                    </div>
+                    <div class="ba-item">
+                        <div class="ba-label">During</div>
+                        <div class="ba-value" id="risk-during">—</div>
+                    </div>
+                    <div class="ba-item">
+                        <div class="ba-label">Peak</div>
+                        <div class="ba-value" id="risk-peak">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attack Stats -->
+            <div class="attack-stats">
+                <div class="attack-stat">
+                    <div class="attack-stat-label">Attempts</div>
+                    <div class="attack-stat-value val-cyan" id="stat-attempts">0</div>
+                </div>
+                <div class="attack-stat">
+                    <div class="attack-stat-label">Status</div>
+                    <div class="attack-stat-value" id="stat-status" style="font-size:0.8rem;color:var(--muted)">IDLE</div>
+                </div>
+                <div class="attack-stat">
+                    <div class="attack-stat-label">Detection</div>
+                    <div class="attack-stat-value" id="stat-detection" style="font-size:0.8rem;color:var(--muted)">—</div>
+                </div>
+            </div>
+
+            <!-- Result -->
+            <div id="result-panel">
+                <div class="result-header">Simulation Result</div>
+                <div class="result-row">
+                    <span class="result-label">Attack Type</span>
+                    <span class="result-value" id="r-type">—</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Target</span>
+                    <span class="result-value" id="r-target">—</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Total Attempts</span>
+                    <span class="result-value" id="r-attempts">—</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Duration</span>
+                    <span class="result-value" id="r-duration">—</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Result</span>
+                    <span class="result-value" id="r-result">—</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Risk Before</span>
+                    <span class="result-value" id="r-risk-before">—</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Risk Peak</span>
+                    <span class="result-value" id="r-risk-peak">—</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Adaptive Response</span>
+                    <span class="result-value" id="r-adaptive" style="color:var(--orange)">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT — Console + Live Output -->
+        <div>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Live Attack Console</span>
+                    <div style="display:flex;gap:8px">
+                        <span id="console-status" style="font-size:0.72rem;color:var(--muted);
+                            font-family:'JetBrains Mono',monospace">IDLE</span>
+                        <button onclick="clearConsole()" style="
+                            background:transparent;border:1px solid var(--border);
+                            color:var(--muted);cursor:pointer;border-radius:4px;
+                            padding:2px 8px;font-size:0.7rem;font-family:inherit">Clear</button>
+                    </div>
+                </div>
+                <div class="console-wrap" id="console-output">
+                    <div class="console-line info">
+                        [SYSTEM] Attack Lab ready. Select an attack and target, then press START.
+                    </div>
+                    <div class="console-line normal">
+                        [SYSTEM] All attacks are educational simulations in a controlled local environment.
+                    </div>
+                    <div class="console-line normal">
+                        [SYSTEM] Risk score and adaptive auth policy update live during simulation.
+                    </div>
+                    <span class="console-cursor"></span>
+                </div>
+            </div>
+
+            <!-- Detection & Response Card -->
+            <div class="card" style="margin-top:14px">
+                <div class="card-header">
+                    <span class="card-title">Detection & Adaptive Response</span>
+                </div>
+                <div style="padding:16px">
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+                        <div style="text-align:center;padding:12px;background:var(--card2);border-radius:8px;border:1px solid var(--border)">
+                            <div style="font-size:1.2rem;margin-bottom:4px">🔍</div>
+                            <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">Attack</div>
+                            <div style="font-size:0.8rem;font-weight:600;margin-top:2px" id="d-attack">None</div>
+                        </div>
+                        <div style="text-align:center;padding:12px;background:var(--card2);border-radius:8px;border:1px solid var(--border)">
+                            <div style="font-size:1.2rem;margin-bottom:4px">📊</div>
+                            <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">Risk Level</div>
+                            <div style="font-size:0.8rem;font-weight:600;margin-top:2px" id="d-level">LOW</div>
+                        </div>
+                        <div style="text-align:center;padding:12px;background:var(--card2);border-radius:8px;border:1px solid var(--border)">
+                            <div style="font-size:1.2rem;margin-bottom:4px">🔒</div>
+                            <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">Auth Policy</div>
+                            <div style="font-size:0.75rem;font-weight:700;margin-top:2px;color:var(--cyan)" id="d-policy">NORMAL</div>
+                        </div>
+                        <div style="text-align:center;padding:12px;background:var(--card2);border-radius:8px;border:1px solid var(--border)">
+                            <div style="font-size:1.2rem;margin-bottom:4px">⚡</div>
+                            <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">Response</div>
+                            <div style="font-size:0.75rem;font-weight:700;margin-top:2px;color:var(--orange)" id="d-response">MONITORING</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px;padding:10px 14px;background:rgba(59,130,246,0.07);border-radius:8px;border:1px solid rgba(59,130,246,0.2)">
+                        <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em">
+                            ⚙ Authentication Policy — Auto-Selected
+                        </div>
+                        <div style="font-size:0.82rem;color:#93c5fd" id="d-policy-msg">
+                            Authentication policy selected automatically based on real-time risk scoring.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ZKP redirect hint -->
+            <div id="zkp-hint" style="display:none;margin-top:14px;padding:16px;
+                background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);
+                border-radius:10px">
+                <div style="font-size:0.85rem;font-weight:700;color:#fca5a5;margin-bottom:6px">
+                    🚨 ZKP AUTHENTICATION REQUIRED
+                </div>
+                <div style="font-size:0.8rem;color:#fecaca;margin-bottom:10px">
+                    Risk score has exceeded the critical threshold. The system has automatically
+                    enforced ZKP authentication. Password-based login is temporarily restricted.
+                </div>
+                <a href="http://localhost:3000" target="_blank" style="
+                    display:inline-block;padding:8px 18px;background:var(--red);
+                    color:white;border-radius:6px;text-decoration:none;
+                    font-size:0.82rem;font-weight:700">
+                    🔐 Open ZKP Authentication
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let selectedAttack = null;
+let pollingInterval = null;
+let lastLineCount = 0;
+let attackRunning = false;
+
+function selectAttack(type, btn) {
+    document.querySelectorAll('.atk-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedAttack = type;
+    const labels = {
+        brute_force:'🔨 Brute Force — Systematic character-by-character search',
+        dictionary:'📖 Dictionary — Common password wordlist attack',
+        hybrid:'⚡ Hybrid — Wordlist + suffix mutations',
+        rule_based:'📐 Rule-Based — Character substitution rules',
+        credential_stuffing:'💳 Credential Stuffing — Breached credential pairs',
+        rainbow:'🌈 Rainbow Table — Pre-computed hash lookup'
+    };
+    document.getElementById('selected-attack-label').textContent =
+        labels[type] || type;
+}
+
+async function startAttack() {
+    if (!selectedAttack) { alert('Please select an attack type first.'); return; }
+    const username = document.getElementById('target-user').value;
+    const btn = document.getElementById('startBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ RUNNING...';
+    document.getElementById('result-panel').style.display = 'none';
+    document.getElementById('zkp-hint').style.display = 'none';
+    lastLineCount = 0;
+
+    const res = await fetch('/api/security/attack/start', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ username, attack_type: selectedAttack })
+    });
+    const data = await res.json();
+    if (data.error) {
+        consoleWrite(`[ERROR] ${data.error}`, 'error');
+        btn.disabled = false;
+        btn.textContent = '▶ START SIMULATION';
+        return;
+    }
+
+    consoleWrite(`\n[START] ${selectedAttack.replace(/_/g,' ').toUpperCase()} ATTACK`, 'warning');
+    consoleWrite(`[TARGET] ${username}`, 'info');
+    consoleWrite(`[RUN_ID] ${data.run_id}`, 'info');
+    attackRunning = true;
+
+    pollingInterval = setInterval(pollStatus, 800);
+}
+
+async function pollStatus() {
+    try {
+        const [statusRes, logRes] = await Promise.all([
+            fetch('/api/security/attack/status'),
+            fetch('/api/security/attack/log')
+        ]);
+        const status = await statusRes.json();
+        const logs   = await logRes.json();
+
+        // Append new log lines
+        const lines = logs.lines || [];
+        if (lines.length > lastLineCount) {
+            const newLines = lines.slice(lastLineCount);
+            newLines.forEach(l => {
+                const cls = l.includes('SUCCESS') ? 'success'
+                          : l.includes('ERROR')   ? 'error'
+                          : l.includes('WARNING') || l.includes('⚠') ? 'warning'
+                          : l.includes('[INFO]')  ? 'info' : 'normal';
+                consoleWrite(l, cls, false);
+            });
+            lastLineCount = lines.length;
+        }
+
+        // Update live risk
+        const risk = status.current_risk || 0;
+        updateLiveRisk(risk, status.current_policy);
+        document.getElementById('stat-attempts').textContent = status.attempts || 0;
+        document.getElementById('stat-status').textContent   = status.running ? 'RUNNING' : 'DONE';
+        document.getElementById('risk-before').textContent   = status.risk_before ?? '—';
+        document.getElementById('risk-during').textContent   = status.risk_during ?? '—';
+        document.getElementById('risk-peak').textContent     = status.risk_peak ?? '—';
+
+        document.getElementById('d-attack').textContent  = (status.attack_type||'none').replace(/_/g,' ');
+        document.getElementById('d-level').textContent   = status.risk_level || '—';
+        document.getElementById('d-policy').textContent  = status.current_policy || 'NORMAL';
+        document.getElementById('d-response').textContent= status.adaptive_response || 'MONITORING';
+        document.getElementById('console-status').textContent = status.running ? '● RUNNING' : '■ DONE';
+
+        if (status.current_policy === 'ZKP') {
+            document.getElementById('zkp-hint').style.display = 'block';
+            document.getElementById('d-policy-msg').textContent =
+                '🚨 Risk score critical — ZKP authentication auto-enforced. Password auth temporarily restricted.';
+        } else if (status.current_policy === 'STRONG') {
+            document.getElementById('d-policy-msg').textContent =
+                '⚠ High risk — Strong authentication required. ZKP available.';
+        } else if (status.current_policy === 'STEP_UP') {
+            document.getElementById('d-policy-msg').textContent =
+                '⚡ Suspicious activity — Step-up verification required.';
+        } else {
+            document.getElementById('d-policy-msg').textContent =
+                'Authentication policy selected automatically based on real-time risk scoring.';
+        }
+
+        if (!status.running) {
+            clearInterval(pollingInterval);
+            attackRunning = false;
+            showResult(status);
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('startBtn').textContent = '▶ START SIMULATION';
+            consoleWrite(`\n[DONE] Simulation complete. Attempts: ${status.attempts}`, 'info');
+            if (status.success) {
+                consoleWrite('[RESULT] Attack SUCCEEDED — Password matched', 'success');
+            } else {
+                consoleWrite('[RESULT] Attack FAILED — Password not found', 'warning');
+            }
+            consoleWrite(`[RISK] Before: ${status.risk_before} | Peak: ${status.risk_peak} | After: ${risk}`, 'info');
+            consoleWrite(`[ADAPTIVE] Authentication policy: ${status.adaptive_response || status.current_policy}`, 'warning');
+        }
+    } catch(e) {}
+}
+
+function updateLiveRisk(score, policy) {
+    const el = document.getElementById('live-risk');
+    const colors = { NORMAL:'#10b981', STEP_UP:'#f59e0b', STRONG:'#f97316', ZKP:'#ef4444' };
+    const c = score >= 80 ? '#ef4444' : score >= 60 ? '#f97316' : score >= 30 ? '#f59e0b' : '#10b981';
+    el.textContent = score;
+    el.style.color = c;
+    document.getElementById('live-policy').textContent = policy ? policy.replace('_',' ') + ' AUTH' : '';
+    document.getElementById('live-policy').style.color = colors[policy] || '#10b981';
+    document.getElementById('risk-fill').style.width = score + '%';
+}
+
+function showResult(status) {
+    const panel = document.getElementById('result-panel');
+    panel.style.display = 'block';
+    const dur = status.start_time && status.end_time
+        ? ((status.end_time - status.start_time)).toFixed(1) + 's' : '—';
+    document.getElementById('r-type').textContent       = (status.attack_type||'').replace(/_/g,' ');
+    document.getElementById('r-target').textContent     = status.username || '—';
+    document.getElementById('r-attempts').textContent   = status.attempts || 0;
+    document.getElementById('r-duration').textContent   = dur;
+    document.getElementById('r-result').textContent     = status.success ? '✅ SUCCESS' : '❌ FAILED';
+    document.getElementById('r-result').style.color     = status.success ? 'var(--green)' : 'var(--muted)';
+    document.getElementById('r-risk-before').textContent= status.risk_before ?? '—';
+    document.getElementById('r-risk-peak').textContent  = status.risk_peak ?? '—';
+    document.getElementById('r-adaptive').textContent   = status.adaptive_response || '—';
+}
+
+let consoleEl = document.getElementById('console-output');
+let firstWrite = true;
+function consoleWrite(text, cls='normal', clear=false) {
+    if (firstWrite) { consoleEl.innerHTML = ''; firstWrite = false; }
+    if (clear) consoleEl.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'console-line ' + cls;
+    div.textContent = text;
+    consoleEl.appendChild(div);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+function clearConsole() { consoleEl.innerHTML = ''; firstWrite = true; }
+
+// Poll live risk even when no attack is running
+setInterval(async () => {
+    if (attackRunning) return;
+    try {
+        const res = await fetch('/api/security/dashboard');
+        const d   = await res.json();
+        updateLiveRisk(d.risk_score, d.auth_policy);
+        document.getElementById('d-level').textContent  = d.risk_level;
+        document.getElementById('d-policy').textContent = d.auth_policy;
+        document.getElementById('d-attack').textContent = d.threat === 'None' ? 'None' : d.threat;
+        document.getElementById('stat-detection').textContent = d.risk_level;
+    } catch(e) {}
+}, 2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Experiments — Threat Intelligence Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {--bg:#060b14;--card:#0d1321;--card2:#111827;--border:#1e2d45;--text:#e2e8f0;--muted:#64748b;--dim:#475569;--blue:#3b82f6;--cyan:#06b6d4;--green:#10b981;--yellow:#f59e0b;--orange:#f97316;--red:#ef4444;}
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+        nav{background:rgba(13,19,33,0.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;}
+        .nav-brand{font-weight:700;font-size:0.95rem;color:var(--cyan);display:flex;align-items:center;gap:10px;}
+        .nav-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+        .nav-links{display:flex;gap:4px;}
+        .nav-links a{color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:500;transition:all 0.2s;}
+        .nav-links a:hover,.nav-links a.active{color:var(--text);background:#161e2e;}
+        .nav-links a.active{color:var(--cyan);}
+        .page{padding:24px;max-width:1200px;margin:0 auto;}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px;}
+        .card-header{padding:14px 18px;border-bottom:1px solid var(--border);}
+        .card-title{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);}
+        .card-body{padding:18px;}
+        .form-group{margin-bottom:14px;}
+        .form-label{display:block;font-size:0.75rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+        select,input[type="number"]{width:100%;padding:10px 14px;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:0.88rem;font-family:'Inter',sans-serif;transition:border-color 0.2s;}
+        select:focus,input:focus{outline:none;border-color:var(--blue);}
+        .btn-run{width:100%;padding:14px;border-radius:8px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:white;border:none;cursor:pointer;font-size:0.92rem;font-weight:700;font-family:'Inter',sans-serif;letter-spacing:0.05em;transition:all 0.2s;text-transform:uppercase;}
+        .btn-run:hover{transform:translateY(-1px);box-shadow:0 4px 15px rgba(139,92,246,0.3);}
+        .btn-run:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+        .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+        .result-stat{background:var(--card2);border-radius:8px;border:1px solid var(--border);padding:12px;text-align:center;}
+        .rs-label{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--dim);margin-bottom:4px;}
+        .rs-value{font-size:1.4rem;font-weight:800;font-family:'JetBrains Mono',monospace;}
+        .chart-wrap{padding:14px;height:220px;}
+        .escalation-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+        .esc-item{text-align:center;padding:12px;background:var(--card2);border-radius:8px;border:1px solid var(--border);}
+        .esc-label{font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;}
+        .esc-value{font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;}
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-brand"><div class="nav-dot"></div> THREAT INTELLIGENCE PLATFORM</div>
+    <div class="nav-links">
+        <a href="/security_dashboard">Dashboard</a>
+        <a href="/attack_lab">Attack Lab</a>
+        <a href="/analytics_page">Analytics</a>
+        <a href="/experiments" class="active">Experiments</a>
+        <a href="/comparison">Comparison</a>
+        <a href="/zkp_lab">ZKP Lab</a>
+        <a href="/alerts_page">Alerts</a>
+        <a href="/login">Auth</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div style="margin-bottom:20px">
+        <h1 style="font-size:1.4rem;font-weight:800;margin-bottom:4px">🔬 Security Experiments</h1>
+        <p style="color:var(--muted);font-size:0.85rem">
+            Run controlled authentication experiments and compare results across methods.
+            All metrics collected from real simulator data.
+        </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:320px 1fr;gap:20px">
+        <!-- Config -->
+        <div>
+            <div class="card">
+                <div class="card-header"><span class="card-title">Experiment Configuration</span></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <div class="form-label">Target Account</div>
+                        <select id="exp-user">
+                            <option value="alice">alice</option>
+                            <option value="bob">bob</option>
+                            <option value="charlie">charlie</option>
+                            <option value="dave">dave</option>
+                            <option value="eve">eve</option>
+                            <option value="guest">guest</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">Number of Attempts</div>
+                        <input type="number" id="exp-attempts" value="50" min="10" max="200">
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">Attack Type (optional)</div>
+                        <select id="exp-attack">
+                            <option value="">None — pure login attempts</option>
+                            <option value="brute_force">Brute Force</option>
+                            <option value="dictionary">Dictionary</option>
+                            <option value="credential_stuffing">Credential Stuffing</option>
+                            <option value="hybrid">Hybrid</option>
+                        </select>
+                    </div>
+                    <button class="btn-run" id="runBtn" onclick="runExperiment()">
+                        ▶ RUN EXPERIMENT
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><span class="card-title">About Experiments</span></div>
+                <div class="card-body" style="font-size:0.8rem;color:var(--muted);line-height:1.7">
+                    <p>Experiments simulate a series of login attempts and collect:</p>
+                    <ul style="margin-top:8px;margin-left:16px">
+                        <li>Risk score progression</li>
+                        <li>Authentication escalations</li>
+                        <li>Detection events</li>
+                        <li>Adaptive auth decisions</li>
+                    </ul>
+                    <p style="margin-top:10px">
+                        Results are generated from the real risk engine — not simulated values.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div>
+            <div id="results-area" style="display:none">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Experiment Results</span>
+                        <span id="exp-summary-label" style="font-size:0.75rem;color:var(--cyan)"></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="result-grid">
+                            <div class="result-stat">
+                                <div class="rs-label">Attempts</div>
+                                <div class="rs-value val-cyan" id="r-attempts">—</div>
+                            </div>
+                            <div class="result-stat">
+                                <div class="rs-label">Duration</div>
+                                <div class="rs-value" id="r-duration">—</div>
+                            </div>
+                            <div class="result-stat">
+                                <div class="rs-label">Peak Risk</div>
+                                <div class="rs-value" style="color:var(--red)" id="r-peak">—</div>
+                            </div>
+                            <div class="result-stat">
+                                <div class="rs-label">Avg Risk</div>
+                                <div class="rs-value" style="color:var(--orange)" id="r-avg">—</div>
+                            </div>
+                            <div class="result-stat">
+                                <div class="rs-label">Risk Before</div>
+                                <div class="rs-value" id="r-before">—</div>
+                            </div>
+                            <div class="result-stat">
+                                <div class="rs-label">New Alerts</div>
+                                <div class="rs-value" style="color:var(--yellow)" id="r-alerts">—</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:14px">
+                            <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:8px">
+                                Adaptive Auth Escalations
+                            </div>
+                            <div class="escalation-grid">
+                                <div class="esc-item">
+                                    <div class="esc-label">Step-Up</div>
+                                    <div class="esc-value" style="color:var(--yellow)" id="e-stepup">0</div>
+                                </div>
+                                <div class="esc-item">
+                                    <div class="esc-label">Strong</div>
+                                    <div class="esc-value" style="color:var(--orange)" id="e-strong">0</div>
+                                </div>
+                                <div class="esc-item">
+                                    <div class="esc-label">ZKP</div>
+                                    <div class="esc-value" style="color:var(--red)" id="e-zkp">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Risk Timeline Chart -->
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Risk Score During Experiment</span></div>
+                    <div class="chart-wrap"><canvas id="expRiskChart"></canvas></div>
+                </div>
+            </div>
+
+            <div id="no-results" style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:40px;text-align:center">
+                <div style="font-size:2rem;margin-bottom:12px">🔬</div>
+                <div style="color:var(--muted);font-size:0.9rem">Configure and run an experiment to see results</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let expChart = null;
+
+async function runExperiment() {
+    const btn = document.getElementById('runBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ RUNNING...';
+
+    const payload = {
+        username:     document.getElementById('exp-user').value,
+        num_attempts: parseInt(document.getElementById('exp-attempts').value),
+        attack_type:  document.getElementById('exp-attack').value || null
+    };
+
+    try {
+        const res  = await fetch('/api/security/experiments/run', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        showResults(data);
+    } catch(e) {
+        alert('Experiment failed: ' + e.message);
+    }
+
+    btn.disabled = false;
+    btn.textContent = '▶ RUN EXPERIMENT';
+}
+
+function showResults(d) {
+    document.getElementById('no-results').style.display = 'none';
+    document.getElementById('results-area').style.display = 'block';
+
+    document.getElementById('exp-summary-label').textContent =
+        `${d.target_username} · ${d.num_attempts} attempts · ${d.attack_type || 'no attack'}`;
+
+    document.getElementById('r-attempts').textContent = d.num_attempts;
+    document.getElementById('r-duration').textContent = d.duration_sec + 's';
+    document.getElementById('r-peak').textContent     = d.peak_risk;
+    document.getElementById('r-avg').textContent      = d.avg_risk;
+    document.getElementById('r-before').textContent   = d.risk_before;
+    document.getElementById('r-alerts').textContent   = d.new_alerts;
+
+    const esc = d.escalations || {};
+    document.getElementById('e-stepup').textContent   = esc.STEP_UP || 0;
+    document.getElementById('e-strong').textContent   = esc.STRONG  || 0;
+    document.getElementById('e-zkp').textContent      = esc.ZKP     || 0;
+
+    // Risk timeline chart
+    const scores = d.risk_timeline || [];
+    const labels = scores.map((_,i) => `#${i+1}`);
+    if (expChart) expChart.destroy();
+    expChart = new Chart(document.getElementById('expRiskChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Risk Score',
+                data: scores,
+                borderColor: '#8b5cf6',
+                backgroundColor: 'rgba(139,92,246,0.08)',
+                borderWidth: 2,
+                pointRadius: 1,
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { display: false },
+                y: {
+                    min: 0, max: 100,
+                    ticks: { color:'#475569' },
+                    grid: { color:'rgba(30,45,69,0.5)' }
+                }
+            }
+        }
+    });
+}
+</script>
+</body>
+</html>

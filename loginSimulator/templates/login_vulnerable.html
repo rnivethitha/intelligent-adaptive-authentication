@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Vulnerable Login (SQL Injection Demo)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0a0e1a;
+            color: #e4e6eb;
+            max-width: 500px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .form-group {
+            margin: 15px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #d1d5db;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            background: #1a1f2e;
+            border: 1px solid #2a3142;
+            border-radius: 8px;
+            color: #e4e6eb;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #ef4444;
+            background: #1e2332;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #b91c1c;
+        }
+
+        .warning {
+            background: #3a1e1e;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #ef4444;
+        }
+
+        .warning h2 {
+            color: #fca5a5;
+            margin-bottom: 10px;
+        }
+
+        .warning p {
+            color: #fca5a5;
+            line-height: 1.6;
+        }
+
+        .example {
+            background: #3a2e1e;
+            padding: 15px;
+            margin-top: 10px;
+            font-family: monospace;
+            border-radius: 8px;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .example h3 {
+            color: #fbbf24;
+            margin-bottom: 10px;
+        }
+
+        .example p {
+            color: #d1d5db;
+            margin-bottom: 8px;
+        }
+
+        .example code {
+            background: #1a1f2e;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #60a5fa;
+        }
+
+        a {
+            color: #60a5fa;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        a:hover {
+            color: #93c5fd;
+        }
+
+        div[style*="color: red"] {
+            color: #fca5a5 !important;
+            margin-top: 15px;
+            background: #7f1d1d;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #ef4444;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="warning">
+        <h2>⚠️ Vulnerable Login Page</h2>
+        <p>This page uses <strong>unsafe SQL queries</strong> for educational purposes.</p>
+        <p>Try SQL injection to bypass login!</p>
+    </div>
+
+    <form method="POST">
+        <div class="form-group">
+            <label>Username:</label>
+            <input type="text" name="username" placeholder="Enter username or injection" required>
+        </div>
+        <div class="form-group">
+            <label>Password:</label>
+            <input type="password" name="password" placeholder="Any password (or use injection)" required>
+        </div>
+        <button type="submit">Login (Vulnerable)</button>
+    </form>
+
+    {% if error %}
+    <div style="color: red; margin-top: 15px;">{{ error }}</div>
+    {% endif %}
+
+    <div class="example">
+        <h3>💡 Try These Injections:</h3>
+        <p><strong>Username:</strong> <code>admin'--</code> <br> <strong>Password:</strong> (anything)</p>
+        <p><strong>Username:</strong> (anything) <br> <strong>Password:</strong> <code>' OR '1'='1</code></p>
+    </div>
+
+    <p style="margin-top: 30px;">
+        <a href="/">← Back to Secure Login</a>
+    </p>
+</body>
+
+</html>

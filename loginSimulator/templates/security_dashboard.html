@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Dashboard — Threat Intelligence Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-primary:   #060b14;
+            --bg-card:      #0d1321;
+            --bg-card2:     #111827;
+            --bg-hover:     #161e2e;
+            --border:       #1e2d45;
+            --border-glow:  #1e3a5f;
+            --text-primary: #e2e8f0;
+            --text-muted:   #64748b;
+            --text-dim:     #475569;
+            --accent-blue:  #3b82f6;
+            --accent-cyan:  #06b6d4;
+            --accent-green: #10b981;
+            --accent-yellow:#f59e0b;
+            --accent-orange:#f97316;
+            --accent-red:   #ef4444;
+            --accent-purple:#8b5cf6;
+
+            --low:      #10b981;
+            --medium:   #f59e0b;
+            --high:     #f97316;
+            --critical: #ef4444;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* ── Navigation ── */
+        nav {
+            background: rgba(13,19,33,0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 10px;
+            font-weight: 700; font-size: 0.95rem;
+            color: var(--accent-cyan);
+            letter-spacing: 0.02em;
+        }
+        .nav-brand .dot { width:8px;height:8px;border-radius:50%;
+            background:var(--accent-green);animation:pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)}
+            50%{opacity:0.6;transform:scale(1.3)} }
+        .nav-links { display:flex;gap:4px; }
+        .nav-links a {
+            color: var(--text-muted); text-decoration:none;
+            padding: 6px 12px; border-radius:6px;
+            font-size: 0.82rem; font-weight:500;
+            transition: all 0.2s;
+        }
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-primary);
+            background: var(--bg-hover);
+        }
+        .nav-links a.active { color: var(--accent-cyan); }
+        .nav-actions { display:flex;gap:8px;align-items:center; }
+        .btn-reset {
+            padding: 5px 14px; border-radius:6px;
+            background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); cursor:pointer;
+            font-size:0.8rem; font-family:inherit;
+            transition:all 0.2s;
+        }
+        .btn-reset:hover { border-color:var(--accent-red);color:var(--accent-red); }
+
+        /* ── Layout ── */
+        .page { padding: 24px; max-width: 1600px; margin: 0 auto; }
+
+        /* ── Header Row ── */
+        .header-row {
+            display:grid; grid-template-columns:repeat(5,1fr); gap:16px;
+            margin-bottom:20px;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            transition: border-color 0.3s;
+        }
+        .stat-card:hover { border-color: var(--border-glow); }
+        .stat-card .label {
+            font-size:0.72rem; font-weight:600; letter-spacing:0.08em;
+            text-transform:uppercase; color:var(--text-muted); margin-bottom:8px;
+        }
+        .stat-card .value {
+            font-size:1.8rem; font-weight:800; line-height:1;
+        }
+        .stat-card .sub {
+            font-size:0.75rem; color:var(--text-muted); margin-top:4px;
+        }
+        .val-low    { color: var(--low); }
+        .val-medium { color: var(--medium); }
+        .val-high   { color: var(--high); }
+        .val-critical{ color: var(--critical); }
+        .val-blue   { color: var(--accent-blue); }
+        .val-cyan   { color: var(--accent-cyan); }
+
+        /* ── Main Grid ── */
+        .main-grid {
+            display:grid;
+            grid-template-columns: 340px 1fr 320px;
+            gap:16px; margin-bottom:20px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display:flex; align-items:center; justify-content:space-between;
+        }
+        .card-title {
+            font-size:0.78rem; font-weight:700;
+            text-transform:uppercase; letter-spacing:0.1em;
+            color: var(--text-muted);
+        }
+        .card-body { padding: 18px; }
+
+        /* ── Risk Gauge ── */
+        .risk-gauge-wrap {
+            display:flex; flex-direction:column; align-items:center;
+            padding: 20px 18px;
+        }
+        .risk-gauge {
+            position:relative; width:180px; height:90px;
+            margin-bottom:12px;
+        }
+        .gauge-svg { width:100%; height:auto; }
+        .gauge-value {
+            position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+            text-align:center;
+        }
+        .gauge-number {
+            font-size:2.4rem; font-weight:800;
+            font-family: 'JetBrains Mono', monospace;
+            line-height:1;
+        }
+        .gauge-label {
+            font-size:0.7rem; font-weight:700;
+            letter-spacing:0.15em; text-transform:uppercase;
+            margin-top:2px;
+        }
+        .risk-details {
+            width:100%; border-top: 1px solid var(--border);
+            padding-top:14px; margin-top:4px;
+        }
+        .risk-detail-row {
+            display:flex; justify-content:space-between;
+            align-items:center; padding:6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            font-size:0.8rem;
+        }
+        .risk-detail-row:last-child { border:none; }
+        .risk-detail-label { color:var(--text-muted); }
+        .risk-badge {
+            padding:2px 10px; border-radius:99px;
+            font-size:0.7rem; font-weight:700;
+            text-transform:uppercase;
+        }
+        .badge-normal   { background:rgba(16,185,129,0.15);color:var(--low); }
+        .badge-step_up  { background:rgba(245,158,11,0.15);color:var(--medium); }
+        .badge-strong   { background:rgba(249,115,22,0.15);color:var(--high); }
+        .badge-zkp      { background:rgba(239,68,68,0.15);color:var(--critical); }
+        .badge-safe     { background:rgba(16,185,129,0.15);color:var(--low); }
+        .badge-monitoring{ background:rgba(59,130,246,0.15);color:var(--accent-blue); }
+        .badge-warning  { background:rgba(245,158,11,0.15);color:var(--medium); }
+        .badge-high_risk{ background:rgba(249,115,22,0.15);color:var(--high); }
+        .badge-critical { background:rgba(239,68,68,0.15);color:var(--critical); }
+
+        /* ── Risk contributors ── */
+        .contributor-row {
+            display:flex; justify-content:space-between; align-items:center;
+            padding: 5px 0; font-size:0.78rem;
+        }
+        .contributor-label { color:var(--text-muted); }
+        .contributor-score {
+            font-weight:700; font-family:'JetBrains Mono',monospace;
+            color: var(--accent-orange);
+        }
+        .contributor-bar-wrap {
+            height:2px; background:var(--border); border-radius:1px;
+            margin:2px 0 6px;
+        }
+        .contributor-bar {
+            height:100%; border-radius:1px;
+            background: linear-gradient(90deg,var(--accent-blue),var(--accent-orange));
+            transition: width 0.5s ease;
+        }
+        .reasons-list { margin-top:8px; }
+        .reason-item {
+            font-size:0.77rem; padding:4px 0;
+            color:var(--text-muted);
+            border-bottom:1px solid rgba(255,255,255,0.03);
+            font-family:'JetBrains Mono',monospace;
+        }
+        .reason-item:last-child { border:none; }
+
+        /* ── Risk Graph ── */
+        .chart-wrap { padding:16px; height:200px; }
+
+        /* ── Metrics Grid ── */
+        .metrics-grid {
+            display:grid; grid-template-columns:1fr 1fr;
+            gap:10px; padding:14px;
+        }
+        .metric-item { }
+        .metric-label {
+            font-size:0.68rem; font-weight:600; letter-spacing:0.08em;
+            text-transform:uppercase; color:var(--text-dim); margin-bottom:2px;
+        }
+        .metric-value {
+            font-size:0.95rem; font-weight:700;
+            font-family:'JetBrains Mono',monospace; color:var(--text-primary);
+        }
+
+        /* ── Alert Panel ── */
+        .alerts-list { max-height:300px; overflow-y:auto; }
+        .alert-item {
+            padding:10px 16px;
+            border-bottom:1px solid var(--border);
+            display:grid; gap:2px;
+            transition:background 0.2s;
+        }
+        .alert-item:hover { background:var(--bg-hover); }
+        .alert-item:last-child { border:none; }
+        .alert-top { display:flex;justify-content:space-between;align-items:center; }
+        .alert-severity {
+            font-size:0.65rem; font-weight:700;
+            letter-spacing:0.1em; padding:2px 8px;
+            border-radius:4px; text-transform:uppercase;
+        }
+        .sev-info     { background:rgba(59,130,246,0.15); color:var(--accent-blue); }
+        .sev-low      { background:rgba(16,185,129,0.15); color:var(--low); }
+        .sev-medium   { background:rgba(245,158,11,0.15); color:var(--medium); }
+        .sev-high     { background:rgba(249,115,22,0.15); color:var(--high); }
+        .sev-critical { background:rgba(239,68,68,0.15);  color:var(--critical); }
+        .alert-time   { font-size:0.68rem; color:var(--text-dim);
+            font-family:'JetBrains Mono',monospace; }
+        .alert-message{ font-size:0.78rem; color:var(--text-muted); margin-top:2px; }
+        .alert-action { font-size:0.7rem; color:var(--text-dim); font-style:italic; }
+        .no-alerts {
+            padding:24px; text-align:center;
+            color:var(--text-dim); font-size:0.82rem;
+        }
+
+        /* ── Timeline ── */
+        .timeline-list { max-height:300px; overflow-y:auto; padding:12px 16px; }
+        .tl-item {
+            display:grid; grid-template-columns:80px 1fr;
+            gap:12px; padding:8px 0;
+            border-bottom:1px solid rgba(255,255,255,0.03);
+        }
+        .tl-item:last-child { border:none; }
+        .tl-time {
+            font-size:0.68rem; color:var(--text-dim);
+            font-family:'JetBrains Mono',monospace;
+            padding-top:2px;
+        }
+        .tl-content { }
+        .tl-event { font-size:0.8rem; color:var(--text-primary); font-weight:500; }
+        .tl-meta  { font-size:0.7rem; color:var(--text-muted); margin-top:1px; }
+
+        /* ── Attack Metrics ── */
+        .attack-metrics-grid {
+            display:grid; grid-template-columns:repeat(3,1fr);
+            gap:12px; padding:14px;
+        }
+        .atk-metric {
+            background:var(--bg-card2); border-radius:8px;
+            padding:12px; border:1px solid var(--border);
+        }
+        .atk-metric-label {
+            font-size:0.65rem; font-weight:700;
+            text-transform:uppercase; letter-spacing:0.08em;
+            color:var(--text-dim); margin-bottom:6px;
+        }
+        .atk-metric-name {
+            font-size:0.82rem; font-weight:600; color:var(--text-primary);
+            margin-bottom:4px;
+        }
+        .atk-metric-val {
+            font-size:0.78rem; color:var(--text-muted);
+            font-family:'JetBrains Mono',monospace;
+        }
+
+        /* ── Bottom Row ── */
+        .bottom-row {
+            display:grid; grid-template-columns:1fr 1fr;
+            gap:16px; margin-bottom:20px;
+        }
+
+        /* ── Prediction Panel ── */
+        .prediction-box {
+            background:var(--bg-card2); border-radius:8px;
+            padding:14px; border:1px solid var(--border); margin:14px;
+        }
+        .prediction-label {
+            font-size:0.65rem; font-weight:700;
+            text-transform:uppercase; letter-spacing:0.1em;
+            color:var(--text-dim); margin-bottom:6px;
+        }
+        .prediction-value {
+            font-size:0.9rem; font-weight:700;
+            color:var(--accent-orange); margin-bottom:4px;
+        }
+        .prediction-confidence {
+            font-size:0.75rem; color:var(--text-muted);
+            margin-bottom:8px;
+        }
+        .conf-bar-wrap {
+            height:4px; background:var(--border); border-radius:2px;
+        }
+        .conf-bar {
+            height:100%; border-radius:2px;
+            background:linear-gradient(90deg,var(--accent-blue),var(--accent-orange));
+            transition:width 0.5s;
+        }
+        .prediction-evidence {
+            font-size:0.72rem; color:var(--text-dim);
+            margin-top:6px; padding-top:6px;
+            border-top:1px solid var(--border);
+        }
+        .prediction-action {
+            font-size:0.72rem; font-weight:600;
+            color:var(--accent-cyan); margin-top:4px;
+        }
+
+        /* ── Critical Banner ── */
+        #critical-banner {
+            display:none;
+            background:linear-gradient(135deg,#7f1d1d,#450a0a);
+            border:1px solid var(--critical);
+            border-radius:12px; padding:20px 24px;
+            margin-bottom:20px;
+            animation:flash-border 1s ease-in-out 3;
+        }
+        @keyframes flash-border {
+            0%,100%{ border-color:var(--critical); }
+            50%{ border-color:#ff6b6b; box-shadow:0 0 20px rgba(239,68,68,0.4); }
+        }
+        #critical-banner h3 { color:#fca5a5; font-size:1rem; margin-bottom:4px; }
+        #critical-banner p  { color:#fecaca; font-size:0.85rem; }
+        #critical-banner .risk-number {
+            font-size:2rem; font-weight:800; color:var(--critical);
+            font-family:'JetBrains Mono',monospace;
+        }
+        .banner-inner { display:flex;justify-content:space-between;align-items:center; }
+        .banner-actions { display:flex;gap:8px;margin-top:8px; }
+        .btn-zkp {
+            padding:8px 20px; border-radius:8px;
+            background:var(--critical); color:white;
+            border:none; cursor:pointer; font-size:0.82rem;
+            font-weight:700; font-family:inherit;
+            text-decoration:none; display:inline-block;
+        }
+        .btn-mute {
+            padding:8px 16px; border-radius:8px;
+            background:transparent; color:var(--text-muted);
+            border:1px solid var(--border); cursor:pointer;
+            font-size:0.82rem; font-family:inherit;
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width:4px; }
+        ::-webkit-scrollbar-track { background:var(--bg-card); }
+        ::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+        /* ── Responsive ── */
+        @media(max-width:1200px) {
+            .main-grid { grid-template-columns:300px 1fr; }
+            .main-grid > .card:last-child { grid-column:1/-1; }
+        }
+        @media(max-width:768px) {
+            .header-row { grid-template-columns:repeat(2,1fr); }
+            .main-grid  { grid-template-columns:1fr; }
+            .bottom-row { grid-template-columns:1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+    <div class="nav-brand">
+        <div class="dot"></div>
+        THREAT INTELLIGENCE PLATFORM
+    </div>
+    <div class="nav-links">
+        <a href="/security_dashboard" class="active">Dashboard</a>
+        <a href="/attack_lab">Attack Lab</a>
+        <a href="/analytics_page">Analytics</a>
+        <a href="/experiments">Experiments</a>
+        <a href="/comparison">Comparison</a>
+        <a href="/zkp_lab">ZKP Lab</a>
+        <a href="/alerts_page">Alerts</a>
+        <a href="/login">Auth</a>
+    </div>
+    <div class="nav-actions">
+        <button class="btn-reset" id="muteBtn" onclick="toggleMute()">🔔 Mute</button>
+        <button class="btn-reset" id="resetBtn" onclick="resetRisk()">↺ Reset Risk</button>
+    </div>
+</nav>
+
+<!-- Critical Banner (shown when risk >= 80) -->
+<div class="page" style="padding-bottom:0">
+    <div id="critical-banner">
+        <div class="banner-inner">
+            <div>
+                <h3 id="banner-title">⚠ HIGH SECURITY RISK DETECTED</h3>
+                <p id="banner-msg">The system has automatically switched to stronger authentication.</p>
+                <div class="banner-actions">
+                    <a href="http://localhost:3000" class="btn-zkp" target="_blank">🔐 Open ZKP Auth</a>
+                    <button class="btn-mute" onclick="acknowledgeBanner()">✓ Acknowledge</button>
+                </div>
+            </div>
+            <div class="risk-number" id="banner-risk">—</div>
+        </div>
+    </div>
+</div>
+
+<div class="page">
+
+    <!-- Header stats row -->
+    <div class="header-row">
+        <div class="stat-card">
+            <div class="label">Risk Score</div>
+            <div class="value" id="h-risk-score" style="color:var(--low)">—</div>
+            <div class="sub">/ 100</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Auth Policy</div>
+            <div class="value val-blue" id="h-auth-policy" style="font-size:1.1rem;padding-top:6px">—</div>
+            <div class="sub">Auto-selected</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Total Attempts</div>
+            <div class="value val-cyan" id="h-total-attempts">0</div>
+            <div class="sub">Login + Attack</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Active Alerts</div>
+            <div class="value val-high" id="h-alert-count">0</div>
+            <div class="sub">Unacknowledged</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Security Status</div>
+            <div class="value val-low" id="h-status" style="font-size:1rem;padding-top:8px">SAFE</div>
+            <div class="sub" id="h-threat">Threat: None</div>
+        </div>
+    </div>
+
+    <!-- Main grid -->
+    <div class="main-grid">
+
+        <!-- LEFT — Risk Panel -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Risk Assessment</span>
+                <span class="risk-badge" id="risk-level-badge">LOW</span>
+            </div>
+
+            <div class="risk-gauge-wrap">
+                <div class="risk-gauge">
+                    <svg class="gauge-svg" viewBox="0 0 200 110">
+                        <!-- Track -->
+                        <path d="M 20 100 A 80 80 0 0 1 180 100"
+                              fill="none" stroke="#1e2d45" stroke-width="14"
+                              stroke-linecap="round"/>
+                        <!-- Fill -->
+                        <path id="gauge-fill"
+                              d="M 20 100 A 80 80 0 0 1 180 100"
+                              fill="none" stroke="#10b981" stroke-width="14"
+                              stroke-linecap="round"
+                              stroke-dasharray="0 251.2"
+                              style="transition:stroke-dasharray 0.8s ease,stroke 0.5s"/>
+                        <!-- Threshold marks -->
+                        <line x1="100" y1="22" x2="100" y2="30"
+                              stroke="#1e2d45" stroke-width="2"/>
+                        <text x="95" y="18" fill="#475569" font-size="8" text-anchor="middle">50</text>
+                    </svg>
+                    <div class="gauge-value">
+                        <div class="gauge-number" id="gauge-num">—</div>
+                        <div class="gauge-label" id="gauge-level">LOADING</div>
+                    </div>
+                </div>
+
+                <!-- Auth policy info -->
+                <div class="risk-details">
+                    <div class="risk-detail-row">
+                        <span class="risk-detail-label">Authentication</span>
+                        <span class="risk-badge badge-normal" id="auth-policy-badge">NORMAL</span>
+                    </div>
+                    <div class="risk-detail-row">
+                        <span class="risk-detail-label">Threat</span>
+                        <span class="risk-detail-label" id="current-threat">None</span>
+                    </div>
+                    <div class="risk-detail-row">
+                        <span class="risk-detail-label">Status</span>
+                        <span class="risk-badge badge-safe" id="status-badge">SAFE</span>
+                    </div>
+                    <div class="risk-detail-row" id="protection-row" style="display:none">
+                        <span class="risk-detail-label">🔒 Protection</span>
+                        <span class="risk-detail-label val-critical" id="protection-timer">—s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risk Explanation -->
+            <div style="border-top:1px solid var(--border);padding:14px">
+                <div class="card-title" style="margin-bottom:10px">Risk Breakdown</div>
+                <div id="reasons-list" class="reasons-list"></div>
+            </div>
+
+            <!-- Prediction -->
+            <div class="prediction-box" id="prediction-box">
+                <div class="prediction-label">Attack Prediction</div>
+                <div class="prediction-value" id="pred-value">Analysing...</div>
+                <div class="prediction-confidence" id="pred-conf">Confidence: —%</div>
+                <div class="conf-bar-wrap">
+                    <div class="conf-bar" id="conf-bar" style="width:0%"></div>
+                </div>
+                <div class="prediction-evidence" id="pred-evidence"></div>
+                <div class="prediction-action" id="pred-action"></div>
+            </div>
+        </div>
+
+        <!-- CENTRE — Live Graph + Login Metrics -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+
+            <!-- Risk Over Time -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Risk Score — Live</span>
+                    <span style="font-size:0.7rem;color:var(--text-dim);
+                        font-family:'JetBrains Mono',monospace" id="last-updated">—</span>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="riskChart"></canvas>
+                </div>
+                <!-- Threshold legend -->
+                <div style="display:flex;gap:16px;padding:0 16px 12px;font-size:0.7rem">
+                    <span style="color:var(--medium)">━ 30 MEDIUM</span>
+                    <span style="color:var(--high)">━ 60 HIGH</span>
+                    <span style="color:var(--critical)">━ 80 CRITICAL</span>
+                </div>
+            </div>
+
+            <!-- Login Metrics -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Live Login Metrics</span>
+                </div>
+                <div class="metrics-grid">
+                    <div class="metric-item">
+                        <div class="metric-label">Total Attempts</div>
+                        <div class="metric-value" id="m-total">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Successful</div>
+                        <div class="metric-value val-low" id="m-success">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Failed</div>
+                        <div class="metric-value val-high" id="m-failed">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Failed (1 min)</div>
+                        <div class="metric-value val-critical" id="m-failed1m">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Failed (5 min)</div>
+                        <div class="metric-value val-high" id="m-failed5m">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Unique Usernames</div>
+                        <div class="metric-value val-cyan" id="m-unique">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Avg Gap (sec)</div>
+                        <div class="metric-value" id="m-avg-gap">—</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Last Success</div>
+                        <div class="metric-value" style="font-size:0.72rem" id="m-last-ok">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT — Alerts + Timeline -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+
+            <!-- Alerts -->
+            <div class="card" style="flex:1">
+                <div class="card-header">
+                    <span class="card-title">Security Alerts</span>
+                    <div style="display:flex;gap:6px">
+                        <button onclick="clearAlerts()" style="
+                            background:transparent;border:1px solid var(--border);
+                            color:var(--text-muted);cursor:pointer;border-radius:4px;
+                            padding:2px 8px;font-size:0.7rem;font-family:inherit;
+                            transition:all 0.2s">Clear All</button>
+                        <a href="/alerts_page" style="
+                            color:var(--accent-cyan);font-size:0.7rem;
+                            text-decoration:none;padding:2px 8px;">
+                            View All →</a>
+                    </div>
+                </div>
+                <div class="alerts-list" id="alerts-list">
+                    <div class="no-alerts">No active alerts</div>
+                </div>
+            </div>
+
+            <!-- Timeline -->
+            <div class="card" style="flex:1">
+                <div class="card-header">
+                    <span class="card-title">Event Timeline</span>
+                </div>
+                <div class="timeline-list" id="timeline-list">
+                    <div class="no-alerts">No events yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom row — Attack Metrics -->
+    <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+            <span class="card-title">Attack Simulation Metrics</span>
+            <a href="/attack_lab" style="
+                color:var(--accent-cyan);font-size:0.75rem;text-decoration:none">
+                Open Attack Lab →</a>
+        </div>
+        <div class="attack-metrics-grid" id="attack-metrics-grid">
+            <div class="atk-metric">
+                <div class="atk-metric-label">No attacks run yet</div>
+                <div class="atk-metric-val">Run an attack simulation to see metrics</div>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /page -->
+
+<script>
+// ── Chart Setup ───────────────────────────────────────────────────────────────
+const riskCtx = document.getElementById('riskChart').getContext('2d');
+const maxPoints = 60;
+const riskLabels = [];
+const riskData   = [];
+
+const riskChart = new Chart(riskCtx, {
+    type: 'line',
+    data: {
+        labels: riskLabels,
+        datasets: [{
+            label: 'Risk Score',
+            data: riskData,
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59,130,246,0.08)',
+            borderWidth: 2,
+            pointRadius: 2,
+            tension: 0.4,
+            fill: true,
+        }]
+    },
+    options: {
+        animation: { duration: 300 },
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: {
+                label: ctx => `Risk: ${ctx.parsed.y}/100`
+            }}
+        },
+        scales: {
+            x: { display: false },
+            y: {
+                min: 0, max: 100,
+                ticks: { color: '#475569', stepSize: 20 },
+                grid: { color: 'rgba(30,45,69,0.6)' },
+            }
+        }
+    }
+});
+
+// Threshold annotations via manual lines
+function drawThresholds() {
+    const plugin = {
+        id: 'thresholds',
+        afterDraw(chart) {
+            const { ctx, chartArea: {left, right, top, bottom}, scales: {y} } = chart;
+            [[30,'#f59e0b'],[60,'#f97316'],[80,'#ef4444']].forEach(([val, color]) => {
+                const yPos = y.getPixelForValue(val);
+                ctx.save();
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1;
+                ctx.globalAlpha = 0.5;
+                ctx.beginPath();
+                ctx.moveTo(left, yPos);
+                ctx.lineTo(right, yPos);
+                ctx.stroke();
+                ctx.restore();
+            });
+        }
+    };
+    Chart.register(plugin);
+    riskChart.update();
+}
+drawThresholds();
+
+// ── Audio Alert ───────────────────────────────────────────────────────────────
+let audioCtx = null;
+let muted    = false;
+let lastBeepTime = 0;
+let bannerAcknowledged = false;
+
+function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+}
+
+function playBeep(freq, dur, vol) {
+    const now = Date.now();
+    if (muted || (now - lastBeepTime) < 5000) return;
+    lastBeepTime = now;
+    try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const gain= ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + dur);
+    } catch(e) {}
+}
+
+function toggleMute() {
+    muted = !muted;
+    document.getElementById('muteBtn').textContent = muted ? '🔕 Unmute' : '🔔 Mute';
+}
+
+function acknowledgeBanner() {
+    bannerAcknowledged = true;
+    document.getElementById('critical-banner').style.display = 'none';
+}
+
+// ── Risk Gauge ────────────────────────────────────────────────────────────────
+function updateGauge(score, level) {
+    const totalArc = 251.2;
+    const fill = (score / 100) * totalArc;
+    const colors = { LOW:'#10b981', MEDIUM:'#f59e0b', HIGH:'#f97316', CRITICAL:'#ef4444' };
+    const c = colors[level] || '#10b981';
+
+    const gaugeFill = document.getElementById('gauge-fill');
+    gaugeFill.style.strokeDasharray = `${fill} ${totalArc - fill}`;
+    gaugeFill.style.stroke = c;
+
+    document.getElementById('gauge-num').textContent   = score;
+    document.getElementById('gauge-num').style.color   = c;
+    document.getElementById('gauge-level').textContent = level;
+    document.getElementById('gauge-level').style.color = c;
+}
+
+// ── Badge helpers ─────────────────────────────────────────────────────────────
+function riskColor(score) {
+    if (score >= 80) return 'var(--critical)';
+    if (score >= 60) return 'var(--high)';
+    if (score >= 30) return 'var(--medium)';
+    return 'var(--low)';
+}
+
+function applyBadgeClass(el, value) {
+    el.className = 'risk-badge ' + 'badge-' + (value || '').toLowerCase().replace(' ', '_');
+    el.textContent = value;
+}
+
+// ── Main Update ───────────────────────────────────────────────────────────────
+async function updateDashboard() {
+    try {
+        const res  = await fetch('/api/security/dashboard');
+        const data = await res.json();
+
+        const rs = data.risk_score;
+        const rl = data.risk_level;
+
+        // Header stats
+        const hRisk = document.getElementById('h-risk-score');
+        hRisk.textContent = rs;
+        hRisk.style.color = riskColor(rs);
+
+        document.getElementById('h-auth-policy').textContent = data.auth_policy;
+        document.getElementById('h-total-attempts').textContent =
+            (data.metrics.total_attempts || 0);
+        document.getElementById('h-alert-count').textContent = data.alert_count;
+
+        const statusEl = document.getElementById('h-status');
+        statusEl.textContent = data.status;
+        statusEl.style.color = riskColor(rs);
+
+        document.getElementById('h-threat').textContent = 'Threat: ' + data.threat;
+
+        // Gauge
+        updateGauge(rs, rl);
+
+        // Badges
+        applyBadgeClass(document.getElementById('risk-level-badge'), rl);
+        const apb = document.getElementById('auth-policy-badge');
+        applyBadgeClass(apb, data.auth_policy);
+
+        document.getElementById('current-threat').textContent = data.threat;
+        applyBadgeClass(document.getElementById('status-badge'), data.status.replace(' ', '_'));
+
+        // Protection timer
+        const prot = data.protection;
+        const protRow = document.getElementById('protection-row');
+        if (prot && prot.active) {
+            protRow.style.display = 'flex';
+            document.getElementById('protection-timer').textContent = prot.seconds_left + 's';
+        } else {
+            protRow.style.display = 'none';
+        }
+
+        // Risk breakdown
+        const reasonsList = document.getElementById('reasons-list');
+        reasonsList.innerHTML = (data.reasons || []).map(r =>
+            `<div class="reason-item">${r}</div>`
+        ).join('');
+
+        // Risk chart
+        const now = new Date().toLocaleTimeString('en',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        riskLabels.push(now);
+        riskData.push(rs);
+        if (riskLabels.length > maxPoints) { riskLabels.shift(); riskData.shift(); }
+
+        // Update chart dataset colour based on risk
+        const chartColor = riskColor(rs);
+        riskChart.data.datasets[0].borderColor = chartColor;
+        riskChart.update('none');
+        document.getElementById('last-updated').textContent = now;
+
+        // Login metrics
+        const m = data.metrics;
+        document.getElementById('m-total').textContent    = m.total_attempts;
+        document.getElementById('m-success').textContent  = m.successful_logins;
+        document.getElementById('m-failed').textContent   = m.failed_logins;
+        document.getElementById('m-failed1m').textContent = m.failed_last_1min;
+        document.getElementById('m-failed5m').textContent = m.failed_last_5min;
+        document.getElementById('m-unique').textContent   = m.unique_usernames;
+        document.getElementById('m-avg-gap').textContent  = m.avg_time_between_sec + 's';
+        document.getElementById('m-last-ok').textContent  = m.last_successful_login;
+
+        // Alerts
+        renderAlerts(data.alerts);
+
+        // Attack metrics
+        renderAttackMetrics(data.attack_metrics);
+
+        // Prediction
+        const pred = data.prediction;
+        if (pred) {
+            document.getElementById('pred-value').textContent = pred.prediction;
+            document.getElementById('pred-conf').textContent  = `Confidence: ${pred.confidence}%`;
+            document.getElementById('conf-bar').style.width   = pred.confidence + '%';
+            document.getElementById('pred-evidence').textContent =
+                pred.evidence ? '📍 ' + pred.evidence.join(' · ') : '';
+            document.getElementById('pred-action').textContent =
+                pred.recommended_action ? '→ ' + pred.recommended_action : '';
+        }
+
+        // Critical banner & audio
+        if (rs >= 90 && !bannerAcknowledged) {
+            const banner = document.getElementById('critical-banner');
+            banner.style.display = 'block';
+            document.getElementById('banner-title').textContent =
+                '🚨 CRITICAL SECURITY EVENT';
+            document.getElementById('banner-msg').textContent =
+                'Normal password authentication temporarily restricted. ZKP verification required.';
+            document.getElementById('banner-risk').textContent = rs + '/100';
+            playBeep(880, 0.6, 0.3);
+        } else if (rs >= 80 && !bannerAcknowledged) {
+            const banner = document.getElementById('critical-banner');
+            banner.style.display = 'block';
+            document.getElementById('banner-title').textContent =
+                '⚠ HIGH SECURITY RISK DETECTED';
+            document.getElementById('banner-msg').textContent =
+                'The system has automatically switched to stronger authentication.';
+            document.getElementById('banner-risk').textContent = rs + '/100';
+            playBeep(660, 0.4, 0.2);
+        } else if (rs < 60 && bannerAcknowledged) {
+            // Auto-reset banner acknowledgement when risk drops
+            bannerAcknowledged = false;
+        }
+
+    } catch(e) {
+        console.warn('Dashboard update failed:', e);
+    }
+}
+
+function renderAlerts(alerts) {
+    const list = document.getElementById('alerts-list');
+    if (!alerts || alerts.length === 0) {
+        list.innerHTML = '<div class="no-alerts">✅ No active alerts</div>';
+        return;
+    }
+    list.innerHTML = alerts.map(a => `
+        <div class="alert-item">
+            <div class="alert-top">
+                <span class="alert-severity sev-${(a.severity||'info').toLowerCase()}">
+                    ${a.severity}</span>
+                <span class="alert-time">${a.timestamp_str || ''}</span>
+            </div>
+            <div class="alert-message">${a.message}</div>
+            <div class="alert-action">${a.recommended_action || ''}</div>
+        </div>
+    `).join('');
+}
+
+function renderAttackMetrics(metrics) {
+    const grid = document.getElementById('attack-metrics-grid');
+    if (!metrics || Object.keys(metrics).length === 0) {
+        grid.innerHTML = `<div class="atk-metric" style="grid-column:1/-1">
+            <div class="atk-metric-label">No attacks run yet</div>
+            <div class="atk-metric-val">Run an attack simulation in the Attack Lab to see metrics</div>
+        </div>`;
+        return;
+    }
+    const colors = {
+        brute_force:'var(--critical)', dictionary:'var(--high)',
+        credential_stuffing:'var(--critical)', hybrid:'var(--high)',
+        rule_based:'var(--medium)', rainbow:'var(--high)',
+        sql_injection:'var(--critical)'
+    };
+    grid.innerHTML = Object.entries(metrics).map(([type, d]) => `
+        <div class="atk-metric">
+            <div class="atk-metric-label">${type.replace(/_/g,' ')}</div>
+            <div class="atk-metric-name" style="color:${colors[type]||'var(--text-primary)'}">
+                ${d.total_attempts || 0} attempts</div>
+            <div class="atk-metric-val">
+                Success: ${d.success_rate || 0}% |
+                Peak Risk: ${d.peak_risk || 0}
+                ${d.last_adaptive_response ? '| Response: ' + d.last_adaptive_response : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+async function updateTimeline() {
+    try {
+        const res  = await fetch('/api/security/timeline');
+        const data = await res.json();
+        const list = document.getElementById('timeline-list');
+        if (!data.timeline || data.timeline.length === 0) {
+            list.innerHTML = '<div class="no-alerts">No events yet</div>';
+            return;
+        }
+        const typeLabels = {
+            login_success:'✅ Login Success', login_failure:'❌ Login Failure',
+            attack_attempt:'⚔️ Attack Attempt', adaptive_decision:'🔄 Adaptive Auth',
+            sql_injection_attempt:'💉 SQL Injection', register:'👤 Registration',
+            logout:'🚪 Logout',
+        };
+        list.innerHTML = data.timeline.map(e => {
+            const label = typeLabels[e.event_type] || e.event_type;
+            const risk  = e.risk_score !== null ? `Risk: ${e.risk_score}` : '';
+            const atk   = e.attack_type && e.attack_type !== 'none'
+                        ? e.attack_type.replace(/_/g,' ') : '';
+            const time  = (e.timestamp_str || '').split(' ')[1] || e.timestamp_str || '';
+            return `
+                <div class="tl-item">
+                    <div class="tl-time">${time}</div>
+                    <div class="tl-content">
+                        <div class="tl-event">${label}</div>
+                        <div class="tl-meta">${[e.username||'',risk,atk].filter(Boolean).join(' · ')}</div>
+                    </div>
+                </div>`;
+        }).join('');
+    } catch(e) {}
+}
+
+async function clearAlerts() {
+    await fetch('/api/security/alerts/clear', { method: 'POST' });
+    updateDashboard();
+}
+
+async function resetRisk() {
+    if (!confirm('Reset risk state and protection? This clears the in-memory threat context.')) return;
+    await fetch('/api/security/reset', { method: 'POST' });
+    bannerAcknowledged = false;
+    document.getElementById('critical-banner').style.display = 'none';
+    updateDashboard();
+    updateTimeline();
+}
+
+// ── Polling ───────────────────────────────────────────────────────────────────
+updateDashboard();
+updateTimeline();
+setInterval(updateDashboard, 2000);
+setInterval(updateTimeline,  3000);
+</script>
+</body>
+</html>

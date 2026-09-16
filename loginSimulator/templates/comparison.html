@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth Comparison — Threat Intelligence Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#060b14;--card:#0d1321;--card2:#111827;--border:#1e2d45;--text:#e2e8f0;--muted:#64748b;--dim:#475569;--blue:#3b82f6;--cyan:#06b6d4;--green:#10b981;--yellow:#f59e0b;--orange:#f97316;--red:#ef4444;}
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+        nav{background:rgba(13,19,33,0.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;}
+        .nav-brand{font-weight:700;font-size:0.95rem;color:var(--cyan);display:flex;align-items:center;gap:10px;}
+        .nav-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+        .nav-links{display:flex;gap:4px;}
+        .nav-links a{color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:500;transition:all 0.2s;}
+        .nav-links a:hover,.nav-links a.active{color:var(--text);background:#161e2e;}
+        .nav-links a.active{color:var(--cyan);}
+        .page{padding:24px;max-width:1300px;margin:0 auto;}
+        table{width:100%;border-collapse:collapse;}
+        th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--border);font-size:0.85rem;}
+        th{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);background:var(--card2);}
+        th.col-trad{color:#f59e0b;}
+        th.col-adapt{color:#3b82f6;}
+        th.col-zkp{color:#10b981;}
+        tr:hover td{background:rgba(255,255,255,0.02);}
+        .row-label{font-weight:500;color:var(--muted);font-size:0.82rem;}
+        .yes{color:var(--green);font-weight:600;}
+        .no{color:var(--red);font-weight:600;}
+        .partial{color:var(--yellow);font-weight:600;}
+        .good{color:var(--green);}
+        .bad{color:var(--red);}
+        .medium{color:var(--yellow);}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px;}
+        .card-header{padding:14px 18px;border-bottom:1px solid var(--border);}
+        .card-title{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);}
+        .note-box{background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.2);border-radius:8px;padding:14px;margin-top:20px;font-size:0.8rem;color:var(--muted);line-height:1.7;}
+        .note-box strong{color:var(--blue);}
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-brand"><div class="nav-dot"></div> THREAT INTELLIGENCE PLATFORM</div>
+    <div class="nav-links">
+        <a href="/security_dashboard">Dashboard</a>
+        <a href="/attack_lab">Attack Lab</a>
+        <a href="/analytics_page">Analytics</a>
+        <a href="/experiments">Experiments</a>
+        <a href="/comparison" class="active">Comparison</a>
+        <a href="/zkp_lab">ZKP Lab</a>
+        <a href="/alerts_page">Alerts</a>
+        <a href="/login">Auth</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div style="margin-bottom:20px">
+        <h1 style="font-size:1.4rem;font-weight:800;margin-bottom:4px">⚖️ Authentication Method Comparison</h1>
+        <p style="color:var(--muted);font-size:0.85rem">Technical comparison of authentication approaches implemented in this platform.</p>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><span class="card-title">Security Properties</span></div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:240px">Property</th>
+                    <th class="col-trad">Traditional Auth</th>
+                    <th class="col-adapt">Adaptive Auth</th>
+                    <th class="col-zkp">ZKP-Inspired Auth</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="row-label">Password transmitted</td>
+                    <td class="bad">YES — plaintext or hashed</td>
+                    <td class="bad">YES — same as traditional</td>
+                    <td class="good">NO — only a proof is sent</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Password stored on server</td>
+                    <td class="medium">Bcrypt hash only</td>
+                    <td class="medium">Bcrypt hash only</td>
+                    <td class="good">NO — only a commitment value</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Offline cracking risk</td>
+                    <td class="bad">HIGH — hash can be cracked</td>
+                    <td class="bad">HIGH — same hash exposure</td>
+                    <td class="good">REDUCED — no hash to steal</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Brute-force exposure</td>
+                    <td class="bad">HIGH — unlimited guesses</td>
+                    <td class="good">LOW — adaptive lockout enforced</td>
+                    <td class="good">LOW — proof must be valid</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Credential stuffing</td>
+                    <td class="bad">HIGH RISK</td>
+                    <td class="medium">MEDIUM — detected & blocked</td>
+                    <td class="good">LOW — credentials don't reuse</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Server compromise</td>
+                    <td class="bad">Leaks all hashes</td>
+                    <td class="bad">Leaks all hashes</td>
+                    <td class="good">No usable secret leaked</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Rainbow table attack</td>
+                    <td class="medium">Mitigated by bcrypt salt</td>
+                    <td class="medium">Mitigated + monitored</td>
+                    <td class="good">Not applicable</td>
+                </tr>
+                <tr>
+                    <td class="row-label">SQL injection risk</td>
+                    <td class="bad">HIGH if not parameterised</td>
+                    <td class="medium">Detected by risk engine</td>
+                    <td class="good">Proof-based, no SQL auth</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Threat detection</td>
+                    <td class="bad">NONE</td>
+                    <td class="good">REAL-TIME — risk engine</td>
+                    <td class="partial">PARTIAL — proof verification</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Risk-based escalation</td>
+                    <td class="bad">NONE</td>
+                    <td class="good">AUTOMATIC</td>
+                    <td class="partial">MANUAL TRIGGER</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Authentication complexity</td>
+                    <td class="good">LOW</td>
+                    <td class="medium">MEDIUM</td>
+                    <td class="bad">HIGH (cryptographic)</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Implementation used here</td>
+                    <td>bcrypt + SQLite</td>
+                    <td>bcrypt + Risk Engine</td>
+                    <td>SHA-256 commitment/witness (educational simulation)</td>
+                </tr>
+                <tr>
+                    <td class="row-label">Security level</td>
+                    <td class="bad">BASIC</td>
+                    <td class="medium">DYNAMIC</td>
+                    <td class="good">STRONG (if production-grade)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><span class="card-title">Adaptive Authentication Flow</span></div>
+        <div style="padding:20px;font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--muted)">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+                <div style="text-align:center;padding:16px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:10px">
+                    <div style="font-size:0.7rem;color:var(--green);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Risk 0–29 · LOW</div>
+                    <div style="font-size:0.85rem;color:var(--text);font-weight:600">NORMAL AUTH</div>
+                    <div style="font-size:0.72rem;margin-top:6px">Standard bcrypt password verification</div>
+                </div>
+                <div style="text-align:center;padding:16px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:10px">
+                    <div style="font-size:0.7rem;color:var(--yellow);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Risk 30–59 · MEDIUM</div>
+                    <div style="font-size:0.85rem;color:var(--text);font-weight:600">STEP-UP</div>
+                    <div style="font-size:0.72rem;margin-top:6px">Additional verification required</div>
+                </div>
+                <div style="text-align:center;padding:16px;background:rgba(249,115,22,0.08);border:1px solid rgba(249,115,22,0.2);border-radius:10px">
+                    <div style="font-size:0.7rem;color:var(--orange);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Risk 60–79 · HIGH</div>
+                    <div style="font-size:0.85rem;color:var(--text);font-weight:600">STRONG AUTH</div>
+                    <div style="font-size:0.72rem;margin-top:6px">Stronger verification enforced</div>
+                </div>
+                <div style="text-align:center;padding:16px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:10px">
+                    <div style="font-size:0.7rem;color:var(--red);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Risk 80–100 · CRITICAL</div>
+                    <div style="font-size:0.85rem;color:var(--text);font-weight:600">ZKP REQUIRED</div>
+                    <div style="font-size:0.72rem;margin-top:6px">Zero-knowledge proof enforced</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="note-box">
+        <strong>⚠ Academic Accuracy Note:</strong> The ZKP implementation in this platform is an
+        <strong>educational simulation</strong> using SHA-256 hashing with a commitment/witness scheme.
+        It demonstrates the <em>concept</em> of zero-knowledge proofs but is NOT a production-ready
+        cryptographically proven protocol (e.g. Schnorr, NIZK). The adaptive authentication
+        layer uses real risk scoring and real attack detection, making it the primary research
+        contribution of this platform.
+    </div>
+</div>
+</body>
+</html>

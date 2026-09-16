@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Analytics — Threat Intelligence Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg:#060b14;--card:#0d1321;--card2:#111827;--border:#1e2d45;
+            --text:#e2e8f0;--muted:#64748b;--dim:#475569;
+            --blue:#3b82f6;--cyan:#06b6d4;--green:#10b981;
+            --yellow:#f59e0b;--orange:#f97316;--red:#ef4444;--purple:#8b5cf6;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+        nav{background:rgba(13,19,33,0.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;}
+        .nav-brand{font-weight:700;font-size:0.95rem;color:var(--cyan);display:flex;align-items:center;gap:10px;}
+        .nav-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+        .nav-links{display:flex;gap:4px;}
+        .nav-links a{color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:6px;font-size:0.82rem;font-weight:500;transition:all 0.2s;}
+        .nav-links a:hover,.nav-links a.active{color:var(--text);background:#161e2e;}
+        .nav-links a.active{color:var(--cyan);}
+        .page{padding:24px;max-width:1400px;margin:0 auto;}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px;}
+        .card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+        .card-title{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);}
+        .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+        .chart-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+        .chart-wrap{padding:16px;height:260px;}
+        .export-buttons{display:flex;gap:10px;margin-bottom:20px;}
+        .btn-export{padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);cursor:pointer;font-size:0.82rem;font-family:'Inter',sans-serif;font-weight:500;transition:all 0.2s;text-decoration:none;display:inline-block;}
+        .btn-export:hover{border-color:var(--cyan);color:var(--cyan);}
+        .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:16px;}
+        .summary-item{background:var(--card2);border-radius:8px;border:1px solid var(--border);padding:12px;}
+        .summary-label{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--dim);margin-bottom:4px;}
+        .summary-value{font-size:1.2rem;font-weight:800;font-family:'JetBrains Mono',monospace;}
+        ::-webkit-scrollbar{width:4px;}
+        ::-webkit-scrollbar-track{background:var(--card);}
+        ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-brand"><div class="nav-dot"></div> THREAT INTELLIGENCE PLATFORM</div>
+    <div class="nav-links">
+        <a href="/security_dashboard">Dashboard</a>
+        <a href="/attack_lab">Attack Lab</a>
+        <a href="/analytics_page" class="active">Analytics</a>
+        <a href="/experiments">Experiments</a>
+        <a href="/comparison">Comparison</a>
+        <a href="/zkp_lab">ZKP Lab</a>
+        <a href="/alerts_page">Alerts</a>
+        <a href="/login">Auth</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <div>
+            <h1 style="font-size:1.4rem;font-weight:800;margin-bottom:4px">📊 Security Analytics</h1>
+            <p style="color:var(--muted);font-size:0.85rem">All charts generated from real simulator events stored in the database.</p>
+        </div>
+        <div class="export-buttons">
+            <a href="/api/security/export/csv" class="btn-export">⬇ Export CSV</a>
+            <a href="/api/security/export/json" class="btn-export">⬇ Export JSON</a>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="card">
+        <div class="card-header"><span class="card-title">Overview</span></div>
+        <div class="summary-grid" id="summary-grid">
+            <div class="summary-item"><div class="summary-label">Total Events</div><div class="summary-value val-cyan" id="s-total">—</div></div>
+            <div class="summary-item"><div class="summary-label">Successful Logins</div><div class="summary-value" style="color:var(--green)" id="s-success">—</div></div>
+            <div class="summary-item"><div class="summary-label">Failed Logins</div><div class="summary-value" style="color:var(--orange)" id="s-failed">—</div></div>
+            <div class="summary-item"><div class="summary-label">Attack Runs</div><div class="summary-value" style="color:var(--red)" id="s-attacks">—</div></div>
+        </div>
+    </div>
+
+    <!-- Risk Over Time + Auth Distribution -->
+    <div class="chart-grid">
+        <div class="card">
+            <div class="card-header"><span class="card-title">Risk Score Over Time</span></div>
+            <div class="chart-wrap"><canvas id="riskTimeChart"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><span class="card-title">Authentication Distribution</span></div>
+            <div class="chart-wrap"><canvas id="authDistChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- Attack Attempts + Success Rate -->
+    <div class="chart-grid">
+        <div class="card">
+            <div class="card-header"><span class="card-title">Attack Attempts by Type</span></div>
+            <div class="chart-wrap"><canvas id="attackAttemptsChart"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><span class="card-title">Attack Success Rate (%)</span></div>
+            <div class="chart-wrap"><canvas id="attackSuccessChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- Failed vs Successful + Detection Time + Adaptive -->
+    <div class="chart-grid-3">
+        <div class="card">
+            <div class="card-header"><span class="card-title">Failed vs Successful Auth</span></div>
+            <div class="chart-wrap"><canvas id="failSuccessChart"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><span class="card-title">Detection Time (ms)</span></div>
+            <div class="chart-wrap"><canvas id="detectionChart"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><span class="card-title">Adaptive Auth Decisions</span></div>
+            <div class="chart-wrap"><canvas id="adaptiveChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CHART_COLORS = ['#3b82f6','#ef4444','#10b981','#f59e0b','#8b5cf6','#06b6d4','#f97316'];
+const CHART_DEFAULTS = {
+    plugins:{ legend:{ labels:{ color:'#64748b', font:{ size:11 } } } },
+    scales:{ x:{ ticks:{color:'#475569'}, grid:{color:'rgba(30,45,69,0.5)'} }, y:{ ticks:{color:'#475569'}, grid:{color:'rgba(30,45,69,0.5)'} } }
+};
+
+function makeBar(id, labels, data, label, color) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    return new Chart(ctx, {
+        type:'bar',
+        data:{ labels, datasets:[{ label, data, backgroundColor: color || 'rgba(59,130,246,0.7)', borderColor: color || '#3b82f6', borderWidth:1 }] },
+        options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales: CHART_DEFAULTS.scales }
+    });
+}
+
+function makeMultiBar(id, labels, datasets) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    return new Chart(ctx, {
+        type:'bar',
+        data:{ labels, datasets },
+        options:{ responsive:true, maintainAspectRatio:false, ...CHART_DEFAULTS }
+    });
+}
+
+function makePie(id, labels, data) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    return new Chart(ctx, {
+        type:'doughnut',
+        data:{ labels, datasets:[{ data, backgroundColor: CHART_COLORS.slice(0, labels.length), borderColor:'#0d1321', borderWidth:2 }] },
+        options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:'#64748b', font:{size:11} } } } }
+    });
+}
+
+function makeLine(id, labels, data) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    return new Chart(ctx, {
+        type:'line',
+        data:{ labels, datasets:[{ label:'Risk Score', data, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.08)', borderWidth:2, pointRadius:2, tension:0.4, fill:true }] },
+        options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ ...CHART_DEFAULTS.scales, y:{...CHART_DEFAULTS.scales.y, min:0, max:100} } }
+    });
+}
+
+let charts = {};
+async function loadAnalytics() {
+    try {
+        const res  = await fetch('/api/security/analytics');
+        const data = await res.json();
+
+        const m = data.login_metrics || {};
+        document.getElementById('s-total').textContent   = m.total_attempts || 0;
+        document.getElementById('s-success').textContent = m.successful_logins || 0;
+        document.getElementById('s-failed').textContent  = m.failed_logins || 0;
+        document.getElementById('s-attacks').textContent = Object.keys(data.attack_metrics || {}).length;
+
+        // Destroy old charts
+        Object.values(charts).forEach(c => c && c.destroy());
+        charts = {};
+
+        // Risk Over Time
+        const rt = data.risk_over_time || {};
+        if (rt.timestamps && rt.timestamps.length > 0) {
+            charts.risk = makeLine('riskTimeChart', rt.timestamps, rt.scores);
+        } else {
+            charts.risk = makeLine('riskTimeChart', ['No data'], [0]);
+        }
+
+        // Auth Distribution
+        const ad = data.auth_distribution || {};
+        if (ad.labels && ad.labels.length > 0) {
+            charts.auth = makePie('authDistChart', ad.labels, ad.values);
+        } else {
+            charts.auth = makePie('authDistChart', ['No data'], [1]);
+        }
+
+        // Attack Attempts
+        const aa = data.attack_attempts || {};
+        charts.atk = makeBar('attackAttemptsChart', aa.labels || [], aa.values || [],
+            'Attempts', 'rgba(239,68,68,0.7)');
+
+        // Attack Success Rate
+        const sr = data.success_rates || {};
+        charts.succ = makeBar('attackSuccessChart', sr.labels || [], sr.values || [],
+            'Success %', 'rgba(245,158,11,0.7)');
+
+        // Failed vs Successful
+        const fs = data.failed_vs_success || {};
+        charts.fs = makeMultiBar('failSuccessChart', fs.labels || [], [{
+            label:'Count', data: fs.values || [],
+            backgroundColor:['rgba(16,185,129,0.7)','rgba(239,68,68,0.7)'],
+            borderColor:['#10b981','#ef4444'], borderWidth:1
+        }]);
+
+        // Detection Time
+        const dt = data.detection_times || {};
+        charts.det = makeBar('detectionChart', dt.labels || [], dt.values || [],
+            'Avg ms', 'rgba(139,92,246,0.7)');
+
+        // Adaptive Decisions
+        const adpt = data.adaptive_decisions || {};
+        if (adpt.labels && adpt.labels.length > 0) {
+            charts.adpt = makePie('adaptiveChart', adpt.labels, adpt.values);
+        } else {
+            charts.adpt = makePie('adaptiveChart', ['No decisions yet'], [1]);
+        }
+
+    } catch(e) { console.error('Analytics load failed:', e); }
+}
+
+loadAnalytics();
+setInterval(loadAnalytics, 5000);
+</script>
+</body>
+</html>
